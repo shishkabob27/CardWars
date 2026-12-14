@@ -184,7 +184,7 @@ public static class Language
 		string text = string.Concat("Languages/", currentLanguage, "_", sheetTitle);
 		
 		string path = _persistentDataPath + "/" + text + ".xml";
-        UnityEngine.Debug.Log(path);
+        // UnityEngine.Debug.Log(path);
         if (File.Exists(path))
 		{
             UnityEngine.Debug.Log("lang file exist so return that");
@@ -192,7 +192,7 @@ public static class Language
 
 		}
 		TextAsset textAsset = (TextAsset)Resources.Load(text, typeof(TextAsset));
-        UnityEngine.Debug.Log(textAsset.name);
+        // UnityEngine.Debug.Log(textAsset.name);
         return textAsset.text;
 	}
 

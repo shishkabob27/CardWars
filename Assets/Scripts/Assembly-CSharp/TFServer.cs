@@ -1,7 +1,6 @@
 #define ASSERTS_ON
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.IO;
 using System.Net;
 using System.Text;
@@ -28,14 +27,11 @@ public class TFServer
 
 	private CookieContainer cookies = new CookieContainer();
 
-	private Dictionary<object, JsonStringHandler> reqs = new Dictionary<object, JsonStringHandler>();
-
 	private bool shortCircuitRequests;
 
 	public TFServer(CookieContainer cookies, int maxConnections)
 	{
 		this.cookies = cookies;
-		TFWebClient.maxConnections = maxConnections;
 	}
 
 	public void ShortCircuitAllRequests()
@@ -45,59 +41,28 @@ public class TFServer
 
 	public void PostToJSON(string url, Dictionary<string, object> postDict, JsonResponseHandler callback)
 	{
-		string text = EncodePostData(postDict);
-		TFWebClient tFWebClient = RegisterCallback(callback);
-		if (shortCircuitRequests)
-		{
-			TFUtils.DebugLog("shortcircuiting a post to " + url);
-			GetCallback(tFWebClient)(NETWORK_ERROR_JSON, HttpStatusCode.ServiceUnavailable);
-			tFWebClient.Dispose();
-		}
-		else
-		{
-			TFUtils.DebugLog("posting data to " + url);
-			TFUtils.DebugLog("post data: " + text);
-			tFWebClient.Headers.Add("Content-Type", "application/x-www-form-urlencoded");
-			tFWebClient.UploadStringCompleted += OnUploadComplete;
-			tFWebClient.UploadStringAsync(new Uri(url), text);
-		}
+		Post(url, postDict, JsCallback(callback), NETWORK_ERROR_JSON);
 	}
 
 	public void PostToString(string url, Dictionary<string, object> postDict, JsonStringHandler callback)
 	{
-		string text = EncodePostData(postDict);
-		TFWebClient tFWebClient = RegisterCallback(callback);
-		if (shortCircuitRequests)
-		{
-			TFUtils.DebugLog("shortcircuiting a post to " + url);
-			GetCallback(tFWebClient)("Network error", HttpStatusCode.ServiceUnavailable);
-			tFWebClient.Dispose();
-		}
-		else
-		{
-			TFUtils.DebugLog("posting data to " + url);
-			TFUtils.DebugLog("post data: " + text);
-			tFWebClient.Headers.Add("Content-Type", "application/x-www-form-urlencoded");
-			tFWebClient.UploadStringCompleted += OnUploadComplete;
-			tFWebClient.UploadStringAsync(new Uri(url), text);
-		}
+		Post(url, postDict, callback, NETWORK_ERROR);
 	}
 
 	public void GetToJSON(string url, JsonResponseHandler callback)
 	{
-		TFWebClient tFWebClient = RegisterCallback(callback);
+		JsonStringHandler handler = JsCallback(callback);
 		if (shortCircuitRequests)
 		{
 			TFUtils.DebugLog("Shortcircuiting a request to " + url);
-			GetCallback(tFWebClient)(NETWORK_ERROR_JSON, HttpStatusCode.ServiceUnavailable);
-			tFWebClient.Dispose();
+			handler(NETWORK_ERROR_JSON, HttpStatusCode.ServiceUnavailable);
+			return;
 		}
-		else
+		TFUtils.DebugLog("Making request to " + url);
+		TFWebClient.Send("GET", url, null, null, cookies, delegate(TFWebResponse response)
 		{
-			TFUtils.DebugLog("Making request to " + url);
-			tFWebClient.DownloadStringCompleted += OnDownloadComplete;
-			tFWebClient.DownloadStringAsync(new Uri(url));
-		}
+			OnRequestComplete(response, handler);
+		});
 	}
 
 	public Cookie GetCookie(Uri uri, string key)
@@ -105,20 +70,42 @@ public class TFServer
 		return cookies.GetCookies(uri)[key];
 	}
 
-	private TFWebClient RegisterCallback(JsonStringHandler callback)
+	private void Post(string url, Dictionary<string, object> postDict, JsonStringHandler handler, string shortCircuitResult)
 	{
-		TFWebClient tFWebClient = new TFWebClient(cookies);
-		reqs[tFWebClient] = callback;
-		tFWebClient.NetworkError += OnNetworkError;
-		return tFWebClient;
+		string text = EncodePostData(postDict);
+		if (shortCircuitRequests)
+		{
+			TFUtils.DebugLog("shortcircuiting a post to " + url);
+			handler(shortCircuitResult, HttpStatusCode.ServiceUnavailable);
+			return;
+		}
+		TFUtils.DebugLog("posting data to " + url);
+		TFUtils.DebugLog("post data: " + text);
+		WebHeaderCollection headers = new WebHeaderCollection();
+		headers["Content-Type"] = "application/x-www-form-urlencoded";
+		TFWebClient.Send("POST", url, Encoding.UTF8.GetBytes(text), headers, cookies, delegate(TFWebResponse response)
+		{
+			OnRequestComplete(response, handler);
+		});
 	}
 
-	private TFWebClient RegisterCallback(JsonResponseHandler callback)
+	// Same results as the old WebClient version: the body on success, else NETWORK_ERROR_JSON with the
+	// HTTP status, or RequestTimeout when the server could not be reached at all.
+	private void OnRequestComplete(TFWebResponse response, JsonStringHandler handler)
 	{
-		TFWebClient tFWebClient = new TFWebClient(cookies);
-		reqs[tFWebClient] = JsCallback(callback);
-		tFWebClient.NetworkError += OnNetworkError;
-		return tFWebClient;
+		if (response.IsSuccess)
+		{
+			TFUtils.DebugLog("web result: " + response.Text);
+			handler(response.Text, HttpStatusCode.OK);
+			return;
+		}
+		if (response.NetworkDown)
+		{
+			handler(NETWORK_ERROR_JSON, HttpStatusCode.RequestTimeout);
+			return;
+		}
+		LogResponse(response.Text);
+		handler(NETWORK_ERROR_JSON, (HttpStatusCode)response.StatusCode);
 	}
 
 	private string EncodePostData(Dictionary<string, object> d)
@@ -141,124 +128,20 @@ public class TFServer
 		};
 	}
 
-	private void OnNetworkError(object sender, WebException e)
+	private void LogResponse(string text)
 	{
-		if (e.Response != null)
-		{
-			LogResponse(e.Response as HttpWebResponse);
-		}
-		if (e.Response != null)
-		{
-			GetCallback(sender)(NETWORK_ERROR_JSON, ((HttpWebResponse)e.Response).StatusCode);
-		}
-		else
-		{
-			GetCallback(sender)(NETWORK_ERROR_JSON, HttpStatusCode.ServiceUnavailable);
-		}
-	}
-
-	private void OnDownloadComplete(object sender, DownloadStringCompletedEventArgs e)
-	{
-		TFUtils.DebugLog("in onDownloadComplete...");
-		JsonStringHandler jsonStringHandler = OnRequestComplete(sender, e);
-		if (jsonStringHandler == null)
+		if (string.IsNullOrEmpty(text))
 		{
 			return;
 		}
-		TFUtils.DebugLog("web result: " + e.Result);
-		string result = e.Result;
-		if (e.Error == null)
+		try
 		{
-			jsonStringHandler(result, HttpStatusCode.OK);
-			return;
+			TFUtils.DebugLog("Writing out error: " + text);
+			File.WriteAllText(string.Format("{0}{1}.html", LOG_LOCATION, ++errorCount), text);
 		}
-		WebException ex = e.Error as WebException;
-		if (ex != null)
+		catch (Exception ex)
 		{
-			jsonStringHandler(result, ((HttpWebResponse)ex.Response).StatusCode);
+			TFUtils.WarnLog("Could not write error log: " + ex.Message);
 		}
-		else
-		{
-			jsonStringHandler(result, HttpStatusCode.Unused);
-		}
-	}
-
-	private void OnUploadComplete(object sender, UploadStringCompletedEventArgs e)
-	{
-		TFUtils.DebugLog("in onUploadComplete...");
-		JsonStringHandler jsonStringHandler = OnRequestComplete(sender, e);
-		if (jsonStringHandler == null)
-		{
-			return;
-		}
-		TFUtils.DebugLog("web result: " + e.Result);
-		if (e.Error == null)
-		{
-			jsonStringHandler(e.Result, HttpStatusCode.OK);
-			return;
-		}
-		WebException ex = e.Error as WebException;
-		if (ex != null)
-		{
-			jsonStringHandler(e.Result, ((HttpWebResponse)ex.Response).StatusCode);
-		}
-		else
-		{
-			jsonStringHandler(e.Result, HttpStatusCode.Unused);
-		}
-	}
-
-	private JsonStringHandler OnRequestComplete(object sender, AsyncCompletedEventArgs e)
-	{
-		TFUtils.DebugLog("in onRequestCompete...");
-		JsonStringHandler callback = GetCallback(sender);
-		TFUtils.Assert(null != e, "No event args happened.");
-		if (e.Error != null && callback != null)
-		{
-			WebException ex = e.Error as WebException;
-			if (ex != null)
-			{
-				if (ex != null && ex.Response != null)
-				{
-					LogResponse((HttpWebResponse)ex.Response);
-				}
-				callback(NETWORK_ERROR_JSON, (ex.Response == null) ? HttpStatusCode.RequestTimeout : ((HttpWebResponse)ex.Response).StatusCode);
-			}
-			else
-			{
-				callback(NETWORK_ERROR_JSON, HttpStatusCode.Unused);
-			}
-		}
-		else if (!e.Cancelled)
-		{
-			return callback;
-		}
-		return null;
-	}
-
-	private JsonStringHandler GetCallback(object sender)
-	{
-		if (reqs.ContainsKey(sender))
-		{
-			JsonStringHandler result = reqs[sender];
-			reqs.Remove(sender);
-			return result;
-		}
-		return null;
-	}
-
-	private void LogResponse(HttpWebResponse response)
-	{
-		Stream responseStream = response.GetResponseStream();
-		using (StreamReader streamReader = new StreamReader(responseStream, Encoding.UTF8))
-		{
-			string text = streamReader.ReadToEnd();
-			if (!string.IsNullOrEmpty(text))
-			{
-				TFUtils.DebugLog("Writing out error: " + text);
-				File.WriteAllText(string.Format("{0}{1}.html", LOG_LOCATION, ++errorCount), text);
-			}
-		}
-		responseStream.Dispose();
 	}
 }

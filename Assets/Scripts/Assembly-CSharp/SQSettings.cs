@@ -1,8 +1,10 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
 using MiniJSON;
 using UnityEngine;
+using UnityEngine.Networking;
 
 public class SQSettings
 {
@@ -44,12 +46,8 @@ public class SQSettings
 	{
 		get
 		{
-            string empty = string.Empty;
-            string streamingAssetsFile = TFUtils.GetStreamingAssetsFile("server_settings.json");
-            empty = ((!streamingAssetsFile.Contains("://")) ? File.ReadAllText(streamingAssetsFile) : getJsonPath(streamingAssetsFile));
-            Dictionary<string, object> dictionary = (Dictionary<string, object>)Json.Deserialize(empty);
-            serverUrl = (string)dictionary["server_url"];
-            return serverUrl;
+			EnsureServerSettings();
+			return serverUrl;
 		}
 	}
 
@@ -81,6 +79,7 @@ public class SQSettings
 	{
 		get
 		{
+			EnsureServerSettings();
 			return serverUrl;
 		}
 	}
@@ -113,39 +112,94 @@ public class SQSettings
 	{
 	}
 
-	[DllImport("__Internal")]
-	private static extern string getBundleIdentifier();
+	private static string serverSettingsJson;
 
-	[DllImport("__Internal")]
-	private static extern string getCFBundleVersion();
+	private static string globalSettingsJson;
 
-	[DllImport("__Internal")]
-	private static extern string getCFBundleShortVersion();
+	private static bool settingsLoaded;
 
-	private static string getJsonPath(string filePath)
+	// True once the settings files have been read (or failed to read); see LoadAtStartup.
+	public static bool SettingsLoaded
 	{
-		WWW wWW = null;
-		wWW = new WWW(filePath);
-		while (!wWW.isDone)
+		get
 		{
+			return settingsLoaded;
 		}
-		return wWW.text;
+	}
+
+	// StreamingAssets is a URL in WebGL (and inside the APK on Android), where it can't be read synchronously,
+	// so the settings files are fetched once with UnityWebRequest as soon as the game starts.
+	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+	private static void LoadAtStartup()
+	{
+		TFWebRequestRunner.Run(LoadSettingsFiles());
+	}
+
+	private static IEnumerator LoadSettingsFiles()
+	{
+		string[] texts = new string[2];
+		string[] names = new string[2] { "server_settings.json", "global_settings.json" };
+		for (int i = 0; i < names.Length; i++)
+		{
+			string path = TFUtils.GetStreamingAssetsFile(names[i]);
+			if (!path.Contains("://"))
+			{
+				texts[i] = File.ReadAllText(path);
+				continue;
+			}
+			using (UnityWebRequest req = UnityWebRequest.Get(path))
+			{
+				yield return req.SendWebRequest();
+				if (req.result == UnityWebRequest.Result.Success)
+				{
+					texts[i] = req.downloadHandler.text;
+				}
+				else
+				{
+					TFUtils.ErrorLog("Could not load " + path + ": " + req.error);
+				}
+			}
+		}
+		if (!settingsLoaded)
+		{
+			serverSettingsJson = texts[0];
+			globalSettingsJson = texts[1];
+			ApplyServerSettings();
+		}
+	}
+
+	// Settings are normally cached by LoadAtStartup; this is the fallback if something asks first.
+	private static void EnsureServerSettings()
+	{
+		if (settingsLoaded)
+		{
+			return;
+		}
+		serverSettingsJson = TFUtils.GetJsonFileContent("server_settings.json");
+		globalSettingsJson = TFUtils.GetJsonFileContent("global_settings.json");
+		ApplyServerSettings();
+	}
+
+	private static void ApplyServerSettings()
+	{
+		settingsLoaded = true;
+		Dictionary<string, object> dictionary = (serverSettingsJson == null) ? null : (Json.Deserialize(serverSettingsJson) as Dictionary<string, object>);
+		if (dictionary == null)
+		{
+			TFUtils.ErrorLog("server_settings.json is missing or invalid");
+			return;
+		}
+		serverUrl = (string)dictionary["server_url"];
+		cdnUrl = serverUrl.TrimEnd('/') + "/static/";
+		manifestUrl = serverUrl.TrimEnd('/') + "/static/manifest.json";
 	}
 
 	public static void Init()
 	{
 		TFUtils.DebugLog("Entering SQSettings Init()");
 		bundleIdentifier = "com.turner.cardwars";
-		string empty = string.Empty;
-		string streamingAssetsFile = TFUtils.GetStreamingAssetsFile("server_settings.json");
-		empty = ((!streamingAssetsFile.Contains("://")) ? File.ReadAllText(streamingAssetsFile) : getJsonPath(streamingAssetsFile));
-		Dictionary<string, object> dictionary = (Dictionary<string, object>)Json.Deserialize(empty);
-		serverUrl = (string)dictionary["server_url"];
-		cdnUrl = (string)dictionary["server_url"] + "/static/";
-        manifestUrl = (string)dictionary["server_url"] + "/static/manifest.json";
-        streamingAssetsFile = TFUtils.GetStreamingAssetsFile("global_settings.json");
-		empty = ((!streamingAssetsFile.Contains("://")) ? File.ReadAllText(streamingAssetsFile) : getJsonPath(streamingAssetsFile));
-		dictionary = (Dictionary<string, object>)Json.Deserialize(empty);
+		EnsureServerSettings();
+		Dictionary<string, object> dictionary = (Dictionary<string, object>)Json.Deserialize(globalSettingsJson);
 		saveInterval = TFUtils.LoadInt(dictionary, "save_interval");
 		object value;
 		if (dictionary.TryGetValue("debugDisplayControllers", out value))

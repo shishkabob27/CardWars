@@ -52,51 +52,22 @@ public class SocialManager
     [method: MethodImpl(32)]
     public event Action playerAccountDoesNotExist;
 
-    public virtual void AuthenticatePlayer(bool silent)
-    {
-		authed = false;
-        WWW www = new WWW(SQSettings.SERVER_URL + "account/auth?user="+PlayerPrefs.GetString("user")+"&pass="+ PlayerPrefs.GetString("pass"));
-        UnityEngine.Debug.Log("Attempting to authenticate player: " + www.url);
-		
-		while (!www.isDone)
+	public virtual void AuthenticatePlayer(bool silent)
+	{
+		SetSignedIn(GuestAuth.HasToken);
+	}
+
+	// Called once GuestAuth.SignIn finishes; false means we're playing offline.
+	public void SetSignedIn(bool signedIn)
+	{
+		if (signedIn)
 		{
-        }
-
-		object response = null;
-
-
-        try
+			playerDidAuthenticate();
+		}
+		else
 		{
-            response = MiniJSON.Json.Deserialize(www.text);
-        }
-		catch (Exception e)
-		{
-            playerAuthenticationFailed(www.error);
-        }
-
-        UnityEngine.Debug.Log(response);
-
-        if (response == null)
-        {
-            UnityEngine.Debug.Log(www.error);
-			playerAuthenticationFailed(www.error);
-        }
-        else
-        {
-            Dictionary<string, object> responseData = (Dictionary<string, object>)response;
-
-            if (responseData.ContainsKey("success") && (bool)responseData["success"])
-            {
-                UnityEngine.Debug.Log("Authentication successful");
-
-                playerDidAuthenticate();
-            }
-            else
-            {
-                UnityEngine.Debug.Log("Authentication failed");
-                playerAuthenticationFailed((string)responseData["message"]);
-            }
-        }
+			playerAuthenticationFailed("Could not reach the server.");
+		}
 	}
 
 	bool authed = false;
@@ -153,18 +124,18 @@ public class SocialManager
 
 	protected void playerDidAuthenticate()
 	{
+		authed = true;
 		if (this.playerAuthenticated != null)
 		{
-			authed = true;
 			this.playerAuthenticated();
 		}
 	}
 
 	protected void playerAuthenticationFailed(string error)
 	{
+		authed = false;
 		if (this.playerFailedToAuthenticate != null)
 		{
-			authed = false;
 			this.playerFailedToAuthenticate(error);
 		}
 	}

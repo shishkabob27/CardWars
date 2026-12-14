@@ -100,6 +100,8 @@ public class UICamera : MonoBehaviour
 
 	public static bool useInputEnabler = false;
 
+	public static System.Predicate<GameObject> inputEnablerExemption;
+
 	public static OnCustomInput onCustomInput;
 
 	public static bool showTooltips = true;
@@ -538,6 +540,10 @@ public class UICamera : MonoBehaviour
 			{
 				UIInputEnabler component = go.GetComponent<UIInputEnabler>();
 				if (component != null && component.inputEnabled)
+				{
+					flag = true;
+				}
+				else if (inputEnablerExemption != null && inputEnablerExemption(go))
 				{
 					flag = true;
 				}

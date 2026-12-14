@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
-using System.IO;
 using System.Net;
 using System.Text;
 using Ionic.Zlib;
@@ -9,13 +7,6 @@ using JsonFx.Json;
 
 public class TFWebFileServer
 {
-	private class CallbackInfo
-	{
-		public FileCallbackHandler Callback { get; set; }
-
-		public object UserData { get; set; }
-	}
-
 	public delegate void FileCallbackHandler(TFWebFileResponse response);
 
 	protected CookieContainer cookies;
@@ -32,114 +23,81 @@ public class TFWebFileServer
 	public void GetFile(string uri, WebHeaderCollection headers, FileCallbackHandler callback, object userData = null)
 	{
 		TFUtils.DebugLog("Getting file " + uri);
-		using (TFWebClient tFWebClient = new TFWebClient(cookies))
+		LogOutbound(headers, null);
+		TFWebClient.Send("GET", uri, null, headers, cookies, delegate(TFWebResponse response)
 		{
-			tFWebClient.NetworkError += OnNetworkError;
-			tFWebClient.Headers = headers;
-			foreach (string header in tFWebClient.Headers)
-			{
-				TFUtils.DebugLog("Outbound:" + header + "-->" + tFWebClient.Headers[header]);
-			}
-			try
-			{
-				tFWebClient.DownloadDataCompleted += OnGetComplete;
-				CallbackInfo callbackInfo = new CallbackInfo();
-				callbackInfo.Callback = callback;
-				callbackInfo.UserData = userData;
-				tFWebClient.DownloadDataAsync(new Uri(uri), callbackInfo);
-			}
-			catch (Exception message)
-			{
-				TFUtils.DebugLog(message);
-			}
-		}
+			OnCallComplete(response, true, callback, userData);
+		});
 	}
 
-	protected void OnGetComplete(object sender, DownloadDataCompletedEventArgs e)
+	private static void LogOutbound(WebHeaderCollection headers, string channel)
 	{
-		OnCallComplete(sender, e, true);
-	}
-
-	private void PopulateResponse(TFWebFileResponse response, HttpWebResponse httpRes)
-	{
-		response.StatusCode = httpRes.StatusCode;
-		response.headers = httpRes.Headers;
-		response.URI = httpRes.ResponseUri.ToString();
-		try
+		if (headers == null)
 		{
-			byte[] array = new byte[4096];
-			Stream responseStream = httpRes.GetResponseStream();
-			int num = 0;
-			MemoryStream memoryStream = new MemoryStream();
-			while ((num = responseStream.Read(array, 0, array.Length)) > 0)
-			{
-				memoryStream.Write(array, 0, num);
-			}
-			Encoding uTF = Encoding.UTF8;
-			response.Data = uTF.GetString(memoryStream.GetBuffer(), 0, (int)memoryStream.Length);
+			return;
 		}
-		catch (Exception message)
+		foreach (string header in headers)
 		{
-			TFUtils.DebugLog(message);
+			string value = (header == "Authorization") ? "<hidden>" : headers[header];
+			if (channel == null)
+			{
+				TFUtils.DebugLog("Outbound:" + header + "-->" + value);
+			}
+			else
+			{
+				TFUtils.DebugLog("Outbound:" + header + "-->" + value, channel);
+			}
 		}
 	}
 
 	public void SaveFile(string uri, string contents, WebHeaderCollection headers, FileCallbackHandler callback, object userdata = null)
 	{
-		using (TFWebClient tFWebClient = new TFWebClient(cookies))
+		LogOutbound(headers, null);
+		byte[] array;
+		try
 		{
-			tFWebClient.NetworkError += OnNetworkError;
-			tFWebClient.Headers = headers;
-			foreach (string header in tFWebClient.Headers)
+			Dictionary<string, object> dictionary = JsonReader.Deserialize<Dictionary<string, object>>(contents);
+			string text2 = string.Empty;
+			if (dictionary.ContainsKey("PlayerName"))
 			{
-				TFUtils.DebugLog("Outbound:" + header + "-->" + tFWebClient.Headers[header]);
+				text2 = text2 + "username=" + (string)dictionary["PlayerName"] + "&";
 			}
-			try
+			if (dictionary.ContainsKey("GP"))
 			{
-				Dictionary<string, object> dictionary = JsonReader.Deserialize<Dictionary<string, object>>(contents);
-				string text2 = string.Empty;
-				if (dictionary.ContainsKey("PlayerName"))
-				{
-					text2 = text2 + "username=" + (string)dictionary["PlayerName"] + "&";
-				}
-				if (dictionary.ContainsKey("GP"))
-				{
-					text2 = text2 + "score=" + (int)dictionary["GP"] + "&";
-				}
-				if (dictionary.ContainsKey("Guild"))
-				{
-					text2 = text2 + "guild=" + (string)dictionary["Guild"] + "&";
-				}
-				text2 += "data=";
-				byte[] bytes = Encoding.UTF8.GetBytes(text2);
-				byte[] inArray = TFUtils.Zip(contents);
-				byte[] bytes2 = Encoding.UTF8.GetBytes(Convert.ToBase64String(inArray));
-				byte[] array = new byte[bytes.Length + bytes2.Length];
-				bytes.CopyTo(array, 0);
-				bytes2.CopyTo(array, bytes.Length);
-				tFWebClient.UploadDataCompleted += OnSaveComplete;
-				CallbackInfo callbackInfo = new CallbackInfo();
-				callbackInfo.Callback = callback;
-				callbackInfo.UserData = userdata;
-				tFWebClient.UploadDataAsync(new Uri(uri), "PUT", array, callbackInfo);
+				text2 = text2 + "score=" + (int)dictionary["GP"] + "&";
 			}
-			catch (Exception ex)
+			if (dictionary.ContainsKey("Guild"))
 			{
-				TFUtils.ErrorLog("TFWebFileServer.SaveFile:  corrupt data " + ex.ToString());
+				text2 = text2 + "guild=" + (string)dictionary["Guild"] + "&";
 			}
+			text2 += "data=";
+			byte[] bytes = Encoding.UTF8.GetBytes(text2);
+			byte[] inArray = TFUtils.Zip(contents);
+			byte[] bytes2 = Encoding.UTF8.GetBytes(Convert.ToBase64String(inArray));
+			array = new byte[bytes.Length + bytes2.Length];
+			bytes.CopyTo(array, 0);
+			bytes2.CopyTo(array, bytes.Length);
 		}
-	}
-
-	protected void OnSaveComplete(object sender, UploadDataCompletedEventArgs e)
-	{
-		OnCallComplete(sender, e, false);
+		catch (Exception ex)
+		{
+			TFUtils.ErrorLog("TFWebFileServer.SaveFile:  corrupt data " + ex.ToString());
+			return;
+		}
+		TFWebClient.Send("PUT", uri, array, headers, cookies, delegate(TFWebResponse response)
+		{
+			OnCallComplete(response, false, callback, userdata);
+		});
 	}
 
 	protected string DecodeZippedData(byte[] input)
 	{
 		byte[] array = null;
 		string text = null;
-		if ((input[0] == 117 && input[1] == 115 && input[2] == 101 && input[3] == 114) || (input[0] == 72 && input[1] == 52 && input[2] == 115))
+		if (input == null || input.Length == 0)
+		{
+			return string.Empty;
+		}
+		if (input.Length >= 4 && (input[0] == 117 && input[1] == 115 && input[2] == 101 && input[3] == 114) || (input[0] == 72 && input[1] == 52 && input[2] == 115))
 		{
 			string @string = Encoding.UTF8.GetString(input);
 			int num = @string.IndexOf("&data=");
@@ -161,102 +119,80 @@ public class TFWebFileServer
 		}
 	}
 
-	protected void OnCallComplete(object sender, AsyncCompletedEventArgs e, bool uncompress)
+	// Same TFWebFileResponse as the old WebClient version: a 2xx is reported as OK with the (unzipped, for GET)
+	// body, any other HTTP status is passed through with the raw body, and no response at all is NetworkDown.
+	protected void OnCallComplete(TFWebResponse result, bool uncompress, FileCallbackHandler callback, object userData)
 	{
+		TFWebFileResponse tFWebFileResponse = new TFWebFileResponse();
 		try
 		{
-			TFWebClient tFWebClient = (TFWebClient)sender;
-			TFWebFileResponse tFWebFileResponse = new TFWebFileResponse();
-			tFWebFileResponse.URI = tFWebClient.BaseAddress;
-			if (e.Error == null)
+			tFWebFileResponse.URI = result.Url;
+			if (result.IsSuccess)
 			{
 				tFWebFileResponse.StatusCode = HttpStatusCode.OK;
-				if (e is DownloadDataCompletedEventArgs)
-				{
-					DownloadDataCompletedEventArgs downloadDataCompletedEventArgs = (DownloadDataCompletedEventArgs)e;
-					tFWebFileResponse.Data = DecodeZippedData(downloadDataCompletedEventArgs.Result);
-				}
-				else if (e is UploadDataCompletedEventArgs)
-				{
-					UploadDataCompletedEventArgs uploadDataCompletedEventArgs = (UploadDataCompletedEventArgs)e;
-					tFWebFileResponse.Data = Encoding.UTF8.GetString(uploadDataCompletedEventArgs.Result);
-				}
-				tFWebFileResponse.headers = tFWebClient.ResponseHeaders;
+				tFWebFileResponse.Data = uncompress ? DecodeZippedData(result.Data) : result.Text;
+				tFWebFileResponse.headers = result.Headers;
 				foreach (string header in tFWebFileResponse.headers)
 				{
 					TFUtils.DebugLog(header + "-->" + tFWebFileResponse.headers[header]);
 				}
-				try
-				{
-					string value = tFWebFileResponse.headers["Date"];
-					DateTime dateTime = (TFUtils.lastServerTimeUpdate = Convert.ToDateTime(value));
-					TimeSpan timeSpan = dateTime.Subtract(DateTime.Now);
-					double num = Math.Abs((timeSpan - TFUtils.serverTimeDiff).TotalSeconds);
-					if (num > 10.0)
-					{
-						TFUtils.serverTimeDiff = timeSpan;
-						TFUtils.DebugLog("Server time difference = " + timeSpan.TotalSeconds);
-					}
-				}
-				catch (Exception)
-				{
-				}
+				UpdateServerTime(result.Headers["Date"]);
 			}
-			else if (e.Error.GetType().Name == "WebException")
+			else if (!result.NetworkDown)
 			{
-				WebException ex2 = (WebException)e.Error;
-				TFUtils.DebugLog(ex2);
-				HttpWebResponse httpWebResponse = (HttpWebResponse)ex2.Response;
-				if (httpWebResponse != null)
-				{
-					PopulateResponse(tFWebFileResponse, httpWebResponse);
-				}
-				else
-				{
-					tFWebFileResponse.StatusCode = HttpStatusCode.ServiceUnavailable;
-					tFWebFileResponse.NetworkDown = true;
-				}
+				tFWebFileResponse.StatusCode = (HttpStatusCode)result.StatusCode;
+				tFWebFileResponse.headers = result.Headers;
+				tFWebFileResponse.Data = result.Text;
 			}
 			else
 			{
-				TFUtils.DebugLog("Server returned error");
-				TFUtils.DebugLog(e.Error);
-				tFWebFileResponse.NetworkDown = true;
+				TFUtils.DebugLog("Server could not be reached: " + result.Error);
 				tFWebFileResponse.StatusCode = HttpStatusCode.ServiceUnavailable;
+				tFWebFileResponse.NetworkDown = true;
 			}
-			CallbackInfo callbackInfo = (CallbackInfo)e.UserState;
-			tFWebFileResponse.UserData = callbackInfo.UserData;
-			callbackInfo.Callback(tFWebFileResponse);
 		}
 		catch (Exception message)
 		{
 			TFUtils.DebugLog(message);
+			return;
 		}
+		tFWebFileResponse.UserData = userData;
+		callback(tFWebFileResponse);
 	}
 
-	public void DeleteFile(string uri, WebHeaderCollection headers, FileCallbackHandler callback, object userData = null)
+	private static void UpdateServerTime(string value)
 	{
-		TFUtils.DebugLog("Deleting file " + uri, "saveload");
-		HttpWebRequest httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(uri));
-		httpWebRequest.Method = "DELETE";
-		httpWebRequest.CookieContainer = cookies;
-		httpWebRequest.Headers = headers;
-		foreach (string header in httpWebRequest.Headers)
+		if (string.IsNullOrEmpty(value))
 		{
-			TFUtils.DebugLog("Outbound:" + header + "-->" + httpWebRequest.Headers[header], "saveload");
+			return;
 		}
 		try
 		{
-			httpWebRequest.GetResponse();
+			DateTime dateTime = (TFUtils.lastServerTimeUpdate = Convert.ToDateTime(value));
+			TimeSpan timeSpan = dateTime.Subtract(DateTime.Now);
+			double num = Math.Abs((timeSpan - TFUtils.serverTimeDiff).TotalSeconds);
+			if (num > 10.0)
+			{
+				TFUtils.serverTimeDiff = timeSpan;
+				TFUtils.DebugLog("Server time difference = " + timeSpan.TotalSeconds);
+			}
 		}
-		catch (Exception message)
+		catch (Exception)
 		{
-			TFUtils.ErrorLog(message, "saveload");
 		}
 	}
 
-	private void OnNetworkError(object sender, WebException e)
+	// Like the old HttpWebRequest version this is fire-and-forget: the callback is not called.
+	public void DeleteFile(string uri, WebHeaderCollection headers, FileCallbackHandler callback, object userData = null)
 	{
-		TFUtils.ErrorLog("Got webException !!!!" + e, "saveload");
+		TFUtils.DebugLog("Deleting file " + uri, "saveload");
+		LogOutbound(headers, "saveload");
+		TFWebClient.Send("DELETE", uri, null, headers, cookies, delegate(TFWebResponse response)
+		{
+			if (!response.IsSuccess)
+			{
+				TFUtils.ErrorLog("Delete of " + uri + " failed: " + response.StatusCode + " " + response.Error, "saveload");
+			}
+		});
 	}
 }

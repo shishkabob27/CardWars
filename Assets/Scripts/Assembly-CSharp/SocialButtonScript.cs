@@ -49,7 +49,6 @@ public class SocialButtonScript : MonoBehaviour
 		confirmPopupController.OnSelect = (ConfirmPopupController.ClickCallback)Delegate.Remove(confirmPopupController.OnSelect, new ConfirmPopupController.ClickCallback(OnConfirmGooglePlayConnect));
 		if (yes)
 		{
-			AuthScreenController.SetRetrySocialLoginNextTime();
 			PlayerInfoScript.GetInstance().ReloadGame();
 		}
 	}

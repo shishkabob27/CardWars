@@ -131,7 +131,6 @@ public class SQAuth
 		{
 			AuthFromGameCenter(session, TFUtils.FacebookID, TFUtils.FacebookID, callback);
 		}
-		session.Username = TFUtils.FacebookID;
 	}
 
 	private void AuthFromFbAccessToken(Session session, string accessToken, string expDate, TFServer.JsonResponseHandler callback)
@@ -154,6 +153,5 @@ public class SQAuth
 	private void DoLoginAndroid(Session session, TFServer.JsonResponseHandler callback)
 	{
 		AuthFromGameCenter(session, TFUtils.FacebookID, TFUtils.FacebookID, callback);
-		session.Username = TFUtils.FacebookID;
 	}
 }

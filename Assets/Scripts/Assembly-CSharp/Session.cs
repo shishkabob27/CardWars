@@ -195,14 +195,6 @@ public class Session : IDisposable
 		}
 	}
 
-	public string Username
-	{
-		set
-		{
-			webFileServer.Username = value;
-		}
-	}
-
 	public SQAuth Auth
 	{
 		get
@@ -713,6 +705,11 @@ public class Session : IDisposable
 				return;
 			}
 			SQContentPatcher patcher = new SQContentPatcher();
+#if UNITY_WEBGL && !UNITY_EDITOR
+			// WebGL builds can't start threads, so check the downloaded files right here.
+			patcher.ValidateAndFixDownloadedManifests();
+			return;
+#endif
 			Session me = this;
 			_validationThread = new Thread((ThreadStart)delegate
 			{

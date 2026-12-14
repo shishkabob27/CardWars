@@ -37,8 +37,6 @@ public class SQContentPatcher : EventDispatcher<string>
 
 	public delegate void PatchContentListener(string eventStr);
 
-	public delegate void DownloadFileHandler(object sender, DownloadStringCompletedEventArgs e);
-
 	private const string ETAG_FILE_NAME = "lastManifestEtag";
 
 	private const string DIGEST_FILE_NAME = "ManifestDigest";
@@ -227,23 +225,22 @@ public class SQContentPatcher : EventDispatcher<string>
 		GetFile(SQSettings.MANIFEST_URL, OnDownloadManifestComplete, currentETag);
 	}
 
-	private void OnDownloadManifestComplete(object sender, DownloadDataCompletedEventArgs e)
+	private void OnDownloadManifestComplete(TFWebResponse response, string url)
 	{
 		try
 		{
-			if (e.Error == null)
+			if (response.IsSuccess)
 			{
-				string text = decodeZippedData(e.Result);
+				string text = decodeZippedData(response.Data);
 				Dictionary<string, object> dict = (Dictionary<string, object>)Json.Deserialize(text);
 				_manifestContents = text;
-				TFWebClient tFWebClient = (TFWebClient)sender;
-				_remoteManifestEtag = tFWebClient.ResponseHeaders[HttpResponseHeader.ETag];
+				_remoteManifestEtag = response.Headers[HttpResponseHeader.ETag];
 				_remoteManifest = ReadManifest(dict);
 				ProcessManifests();
 			}
 			else
 			{
-				OnError(e.Error);
+				OnRequestFailed(response);
 			}
 		}
 		catch (Exception e2)
@@ -330,53 +327,37 @@ public class SQContentPatcher : EventDispatcher<string>
 		}
 	}
 
-	private void GetFile(string url, DownloadDataCompletedEventHandler onDownloadComplete, string currentETag = null)
+	private void GetFile(string url, Action<TFWebResponse, string> onDownloadComplete, string currentETag = null)
 	{
-		using (TFWebClient tFWebClient = new TFWebClient(null))
+		TFUtils.DebugLog("fetching content from " + url);
+		WebHeaderCollection headers = new WebHeaderCollection();
+		if (currentETag != null)
 		{
-			TFUtils.DebugLog("fetching content from " + url);
-			if (currentETag != null)
-			{
-				tFWebClient.Headers.Add(HttpRequestHeader.IfNoneMatch, currentETag);
-			}
-			tFWebClient.DownloadDataCompleted += onDownloadComplete;
-			tFWebClient.NetworkError += OnNetworkError;
-			tFWebClient.DownloadDataAsync(new Uri(url), url);
+			headers.Add(HttpRequestHeader.IfNoneMatch, currentETag);
 		}
+		TFWebClient.Send("GET", url, null, headers, null, delegate(TFWebResponse response)
+		{
+			onDownloadComplete(response, url);
+		});
 	}
 
-	private static bool IsExpectedStatus(Exception ex)
+	// 304 Not Modified means our content is current; anything else means we carry on without patching.
+	private void OnRequestFailed(TFWebResponse response)
 	{
-		WebException ex2 = ex as WebException;
-		if (ex2 != null)
+		if (response.StatusCode == (long)HttpStatusCode.NotModified)
 		{
-			HttpWebResponse httpWebResponse = (HttpWebResponse)ex2.Response;
-			if (httpWebResponse != null && httpWebResponse.StatusCode == HttpStatusCode.NotModified)
-			{
-				return true;
-			}
+			FireEvent("patchingNotNecessary");
 		}
-		return false;
-	}
-
-	private void OnNetworkError(object sender, WebException e)
-	{
-		if (!IsExpectedStatus(e))
+		else
 		{
 			TFUtils.DebugLog("Error downloading file during content patching. Continuing without version patching");
 		}
+		PatchingDone();
 	}
 
 	private void OnError(Exception e)
 	{
-		if (!IsExpectedStatus(e))
-		{
-			TFUtils.DebugLog(e);
-		}
-		else
-		{
-			FireEvent("patchingNotNecessary");
-		}
+		TFUtils.DebugLog(e);
 		PatchingDone();
 	}
 
@@ -415,29 +396,28 @@ public class SQContentPatcher : EventDispatcher<string>
 		}
 	}
 
-	private void OnDownloadComplete(object sender, DownloadDataCompletedEventArgs e)
+	private void OnDownloadComplete(TFWebResponse response, string url)
 	{
 		try
 		{
-			if (e.Error == null)
+			if (response.IsSuccess)
 			{
 				lock (this)
 				{
-					TFWebClient tFWebClient = (TFWebClient)sender;
-					string text = e.UserState.ToString();
+					string text = url;
 					TFUtils.DebugLog(text + " has finished downloading");
 					if (_inProgressContent.ContainsKey(text))
 					{
 						ManifestEntry manifestEntry = _inProgressContent[text];
 						TFUtils.DebugLog("Saving " + text + " to " + dataPath + manifestEntry.Name);
-						string contents = decodeZippedData(e.Result);
+						string contents = decodeZippedData(response.Data);
 						SaveContentFile(manifestEntry.Name, contents);
 						_inProgressContent.Remove(text);
 						StartDownloadingPatchedContent();
 					}
 					else
 					{
-						TFUtils.DebugLog(string.Concat("Entry ", tFWebClient.QueryString, " does not exist in the in progress content"));
+						TFUtils.DebugLog(string.Concat("Entry ", text, " does not exist in the in progress content"));
 					}
 					if (_remainingContent.Keys.Count == 0 && _inProgressContent.Count == 0)
 					{
@@ -450,7 +430,7 @@ public class SQContentPatcher : EventDispatcher<string>
 					return;
 				}
 			}
-			OnError(e.Error);
+			OnRequestFailed(response);
 		}
 		catch (Exception ex)
 		{

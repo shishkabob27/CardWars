@@ -31,11 +31,12 @@ public class OptionsScript : MonoBehaviour
 
 	private void Start()
 	{
-		if (null != AgeReset)
-		{
-			AgeReset.SetActive(true);
-			AgeReset.GetComponentInChildren<UILabel>().text = "Logout";
-		}
+		// if (null != AgeReset)
+		// {
+		// 	AgeReset.SetActive(true);
+		// 	AgeReset.GetComponentInChildren<UILabel>().text = "Logout";
+		// }
+		//AccountTransferOptions.Install(this, AgeReset);
 	}
 
 	private void OnEnable()
@@ -118,9 +119,27 @@ public class OptionsScript : MonoBehaviour
 		PlayerInfoScript.GetInstance().ReloadGame();
 	}
 
+	public void OnGetTransferCode()
+	{
+		TransferCodeScreen screen = TransferCodeScreen.Get(this);
+		if (screen != null)
+		{
+			screen.OpenShowCode();
+		}
+	}
+
+	public void OnEnterTransferCode()
+	{
+		TransferCodeScreen screen = TransferCodeScreen.Get(this);
+		if (screen != null)
+		{
+			screen.OpenEnterCode();
+		}
+	}
+
 	public void ResetAge()
 	{
-		PlayerPrefs.DeleteAll();
+		GuestAuth.ClearPrefsKeepingAccount();
 		SocialManager.Instance.playerDidLogOut();
         PlayerInfoScript.GetInstance().ReloadGame();
 	}

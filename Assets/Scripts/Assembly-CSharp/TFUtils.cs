@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using Ionic.Zlib;
@@ -583,14 +584,31 @@ public class TFUtils
 		return File.ReadAllText(filename);
 	}
 
+#if UNITY_WEBGL && !UNITY_EDITOR
+	[DllImport("__Internal")]
+	private static extern string CWSyncGetText(string url);
+#endif
+
+	// Reads a StreamingAssets file that lives at a URL (Android APK, WebGL server).
 	private static string GetAndroidFileContents(string filePath)
 	{
+#if UNITY_WEBGL && !UNITY_EDITOR
+		// A WebGL build can't wait on a request inside one frame (the page would hang),
+		// so this uses a synchronous XMLHttpRequest from Plugins/WebGL/CWSyncGet.jslib.
+		string text = CWSyncGetText(filePath);
+		if (text == null)
+		{
+			throw new IOException("Could not read " + filePath);
+		}
+		return text;
+#else
 		WWW wWW = null;
 		wWW = new WWW(filePath);
 		while (!wWW.isDone)
 		{
 		}
 		return wWW.text;
+#endif
 	}
 
 	public static string[] GetFilesInPath(string path, string searchPattern)

@@ -1,64 +1,172 @@
 using System;
+using System.Collections;
+using System.Collections.Generic;
 using System.Net;
-using System.Runtime.CompilerServices;
+using System.Text;
+using UnityEngine;
+using UnityEngine.Networking;
 
-public class TFWebClient : WebClient
+// Result of one TFWebClient request. StatusCode is 0 when no HTTP response arrived (offline, DNS, timeout, CORS).
+public class TFWebResponse
 {
-	public delegate void OnNetworkError(object sender, WebException e);
+	public string Url;
 
-	private const int TIMEOUT = 30000;
+	public long StatusCode;
 
-	private const string USER_AGENT = "Innertube Explorer v0.1";
+	public byte[] Data;
 
-	private static int _maxConnections = 2;
+	public WebHeaderCollection Headers = new WebHeaderCollection();
 
-	private CookieContainer cookies;
+	public string Error;
 
-	public static int maxConnections
+	public bool IsSuccess
 	{
 		get
 		{
-			return maxConnections;
+			return StatusCode >= 200 && StatusCode < 300;
 		}
-		set
+	}
+
+	public bool NetworkDown
+	{
+		get
 		{
-			_maxConnections = Math.Max(1, value);
-			ServicePointManager.DefaultConnectionLimit = _maxConnections;
+			return StatusCode == 0;
 		}
 	}
 
-	[method: MethodImpl(32)]
-	public event OnNetworkError NetworkError;
-
-	public TFWebClient(CookieContainer cookieContainer)
+	public string Text
 	{
-		cookies = cookieContainer;
-		ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls;
-    }
+		get
+		{
+			return (Data == null) ? string.Empty : Encoding.UTF8.GetString(Data);
+		}
+	}
+}
 
-    protected override WebRequest GetWebRequest(Uri address)
+// HTTP requests on UnityWebRequest (System.Net does not work in WebGL builds).
+// Requests run as coroutines and the callback always runs on the main thread.
+public static class TFWebClient
+{
+	private const int TIMEOUT_SECONDS = 30;
+
+	private const string USER_AGENT = "Innertube Explorer v0.1";
+
+	public static void Send(string method, string url, byte[] body, WebHeaderCollection headers, CookieContainer cookies, Action<TFWebResponse> done)
 	{
-		HttpWebRequest httpWebRequest = base.GetWebRequest(address) as HttpWebRequest;
-		httpWebRequest.CookieContainer = cookies;
-		httpWebRequest.Timeout = 30000;
-		httpWebRequest.UserAgent = "Innertube Explorer v0.1";
-		ServicePoint servicePoint = ServicePointManager.FindServicePoint(address);
-		servicePoint.Expect100Continue = false;
-		servicePoint.ConnectionLimit = _maxConnections;
-		return httpWebRequest;
+		TFWebRequestRunner.Run(SendRoutine(method, url, body, headers, cookies, done));
 	}
 
-	protected override WebResponse GetWebResponse(WebRequest request)
+	private static IEnumerator SendRoutine(string method, string url, byte[] body, WebHeaderCollection headers, CookieContainer cookies, Action<TFWebResponse> done)
+	{
+		TFWebResponse response = new TFWebResponse();
+		response.Url = url;
+		Uri uri = new Uri(url);
+		using (UnityWebRequest req = new UnityWebRequest(url, method))
+		{
+			req.downloadHandler = new DownloadHandlerBuffer();
+			if (body != null)
+			{
+				req.uploadHandler = new UploadHandlerRaw(body);
+			}
+			req.timeout = TIMEOUT_SECONDS;
+			if (headers != null)
+			{
+				foreach (string key in headers.AllKeys)
+				{
+					SetHeader(req, key, headers[key]);
+				}
+			}
+			string auth = GuestAuth.AuthHeaderFor(uri);
+			if (auth != null)
+			{
+				SetHeader(req, "Authorization", auth);
+			}
+#if !UNITY_WEBGL || UNITY_EDITOR
+			// The browser owns User-Agent and cookies in WebGL builds.
+			SetHeader(req, "User-Agent", USER_AGENT);
+			if (cookies != null)
+			{
+				string cookieHeader = cookies.GetCookieHeader(uri);
+				if (!string.IsNullOrEmpty(cookieHeader))
+				{
+					SetHeader(req, "Cookie", cookieHeader);
+				}
+			}
+#endif
+			yield return req.SendWebRequest();
+			response.StatusCode = req.responseCode;
+			response.Error = req.error;
+			response.Data = req.downloadHandler.data;
+			Dictionary<string, string> responseHeaders = req.GetResponseHeaders();
+			if (responseHeaders != null)
+			{
+				foreach (KeyValuePair<string, string> item in responseHeaders)
+				{
+					try
+					{
+						response.Headers[item.Key] = item.Value;
+					}
+					catch (ArgumentException)
+					{
+					}
+				}
+			}
+#if !UNITY_WEBGL || UNITY_EDITOR
+			string setCookie = req.GetResponseHeader("Set-Cookie");
+			if (cookies != null && !string.IsNullOrEmpty(setCookie))
+			{
+				try
+				{
+					cookies.SetCookies(uri, setCookie);
+				}
+				catch (CookieException)
+				{
+				}
+			}
+#endif
+		}
+		if (!response.IsSuccess)
+		{
+			TFUtils.WarnLog(string.Concat(method, " ", url, " failed: ", response.StatusCode, " ", response.Error));
+		}
+		try
+		{
+			done(response);
+		}
+		catch (Exception ex)
+		{
+			TFUtils.ErrorLog(ex);
+		}
+	}
+
+	private static void SetHeader(UnityWebRequest req, string name, string value)
 	{
 		try
 		{
-			return base.GetWebResponse(request);
+			req.SetRequestHeader(name, value);
 		}
-		catch (WebException ex)
+		catch (Exception ex)
 		{
-			TFUtils.WarnLog(string.Concat(request.RequestUri, ", Exception status: ", Enum.GetName(typeof(WebExceptionStatus), ex.Status)));
-			this.NetworkError(this, ex);
-			throw ex;
+			TFUtils.WarnLog("Skipping request header " + name + ": " + ex.Message);
 		}
+	}
+}
+
+// Hidden object that runs request coroutines, so callers don't need a MonoBehaviour.
+public class TFWebRequestRunner : MonoBehaviour
+{
+	private static TFWebRequestRunner instance;
+
+	public static void Run(IEnumerator routine)
+	{
+		if (instance == null)
+		{
+			GameObject go = new GameObject("TFWebRequestRunner");
+			go.hideFlags = HideFlags.HideAndDontSave;
+			DontDestroyOnLoad(go);
+			instance = go.AddComponent<TFWebRequestRunner>();
+		}
+		instance.StartCoroutine(routine);
 	}
 }

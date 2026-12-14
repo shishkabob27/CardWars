@@ -35,18 +35,18 @@ public class KFFUpsightManager : MonoBehaviour
 		string text3 = gcmProjectNumber;
 		string text4 = iosAppToken;
 		string text5 = iosAppSecret;
-		Upsight.init(text, text2, text3);
-		TFUtils.DebugLog("Initialized Upsight. androidAppToken: " + text + ", androidAppSecret: " + text2 + ", gcmProjectNumber: " + text3, "upsight");
-		Upsight.requestAppOpen();
-		Upsight.preloadContentRequest("game_launch");
-		TFUtils.DebugLog("Preloading content: game_launch", "upsight");
+		// Upsight.init(text, text2, text3);
+		// TFUtils.DebugLog("Initialized Upsight. androidAppToken: " + text + ", androidAppSecret: " + text2 + ", gcmProjectNumber: " + text3, "upsight");
+		// Upsight.requestAppOpen();
+		// Upsight.preloadContentRequest("game_launch");
+		// TFUtils.DebugLog("Preloading content: game_launch", "upsight");
 	}
 
 	private void OnApplicationPause(bool pauseStatus)
 	{
-		if (!pauseStatus)
-		{
-			Upsight.requestAppOpen();
-		}
+		// if (!pauseStatus)
+		// {
+		// 	Upsight.requestAppOpen();
+		// }
 	}
 }
