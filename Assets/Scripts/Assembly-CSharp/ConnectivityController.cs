@@ -41,20 +41,16 @@ public class ConnectivityController : MonoBehaviour
 
 	public bool CheckInternet()
 	{
-		switch (Network.TestConnection())
+		switch (Application.internetReachability)
 		{
-		case ConnectionTesterStatus.PublicIPIsConnectable:
-			isValid = true;
-			break;
-		default:
+		case NetworkReachability.NotReachable:
 			isValid = false;
 			break;
-		case ConnectionTesterStatus.Undetermined:
+		default:
+			isValid = true;
 			break;
 		}
-		if (!isValid)
-		{
-		}
+		
 		return isValid;
 	}
 

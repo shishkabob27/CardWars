@@ -157,12 +157,12 @@ public class FxmTestControls : MonoBehaviour
 		{
 			m_nParticleCount += particleSystem.particleCount;
 		}
-		ParticleEmitter[] componentsInChildren2 = NcEffectBehaviour.GetRootInstanceEffect().GetComponentsInChildren<ParticleEmitter>();
-		ParticleEmitter[] array2 = componentsInChildren2;
-		foreach (ParticleEmitter particleEmitter in array2)
-		{
-			m_nParticleCount += particleEmitter.particleCount;
-		}
+		// ParticleEmitter[] componentsInChildren2 = NcEffectBehaviour.GetRootInstanceEffect().GetComponentsInChildren<ParticleEmitter>();
+		// ParticleEmitter[] array2 = componentsInChildren2;
+		// foreach (ParticleEmitter particleEmitter in array2)
+		// {
+		// 	m_nParticleCount += particleEmitter.particleCount;
+		// }
 		if (m_fDelayCreateTime < Time.time - m_fPlayStartTime)
 		{
 			if (IsRepeat() && m_fCreateTime + GetRepeatTime() < Time.time)
@@ -208,14 +208,14 @@ public class FxmTestControls : MonoBehaviour
 					num2 = 1;
 				}
 			}
-			if (num2 < 1 && transform.GetComponent<ParticleEmitter>() != null)
-			{
-				num2 = 0;
-				if (NgObject.IsActive(transform.gameObject) && (transform.GetComponent<ParticleEmitter>().emit || 0 < transform.GetComponent<ParticleEmitter>().particleCount))
-				{
-					num2 = 1;
-				}
-			}
+			// if (num2 < 1 && transform.GetComponent<ParticleEmitter>() != null)
+			// {
+			// 	num2 = 0;
+			// 	if (NgObject.IsActive(transform.gameObject) && (transform.GetComponent<ParticleEmitter>().emit || 0 < transform.GetComponent<ParticleEmitter>().particleCount))
+			// 	{
+			// 		num2 = 1;
+			// 	}
+			// }
 			if (transform.GetComponent<Renderer>() != null && transform.GetComponent<Renderer>().enabled && NgObject.IsActive(transform.gameObject))
 			{
 				flag = true;

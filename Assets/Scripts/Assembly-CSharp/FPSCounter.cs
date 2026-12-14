@@ -7,7 +7,7 @@ public class FPSCounter : MonoBehaviour
 
 	public UISprite bar;
 
-	private GUIText guiText;
+	private LegacyGUIText guiText;
 
 	private UILabel uiLabel;
 
@@ -17,7 +17,7 @@ public class FPSCounter : MonoBehaviour
 
 	private void OnEnable()
 	{
-		guiText = base.gameObject.GetComponent<GUIText>();
+		guiText = base.gameObject.GetComponent<LegacyGUIText>();
 		textMesh = base.gameObject.GetComponent<TextMesh>();
 		uiLabel = base.gameObject.GetComponent<UILabel>();
 		StartCoroutine(FPS());

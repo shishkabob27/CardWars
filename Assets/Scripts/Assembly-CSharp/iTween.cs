@@ -319,13 +319,13 @@ public class iTween : MonoBehaviour
 		{
 			args.Add("easetype", EaseType.linear);
 		}
-		if ((bool)target.GetComponent<GUITexture>())
+		if ((bool)target.GetComponent<LegacyGUITexture>())
 		{
-			color2 = (color = target.GetComponent<GUITexture>().color);
+			color2 = (color = target.GetComponent<LegacyGUITexture>().color);
 		}
-		else if ((bool)target.GetComponent<GUIText>())
+		else if ((bool)target.GetComponent<LegacyGUIText>())
 		{
-			color2 = (color = target.GetComponent<GUIText>().material.color);
+			color2 = (color = target.GetComponent<LegacyGUIText>().material.color);
 		}
 		else if ((bool)target.GetComponent<Renderer>())
 		{
@@ -368,13 +368,13 @@ public class iTween : MonoBehaviour
 			color.a = (float)args["alpha"];
 			args.Remove("alpha");
 		}
-		if ((bool)target.GetComponent<GUITexture>())
+		if ((bool)target.GetComponent<LegacyGUITexture>())
 		{
-			target.GetComponent<GUITexture>().color = color;
+			target.GetComponent<LegacyGUITexture>().color = color;
 		}
-		else if ((bool)target.GetComponent<GUIText>())
+		else if ((bool)target.GetComponent<LegacyGUIText>())
 		{
-			target.GetComponent<GUIText>().material.color = color;
+			target.GetComponent<LegacyGUIText>().material.color = color;
 		}
 		else if ((bool)target.GetComponent<Renderer>())
 		{
@@ -1183,15 +1183,15 @@ public class iTween : MonoBehaviour
 
 	private void GenerateColorToTargets()
 	{
-		if ((bool)GetComponent<GUITexture>())
+		if ((bool)GetComponent<LegacyGUITexture>())
 		{
 			colors = new Color[1, 3];
-			colors[0, 0] = (colors[0, 1] = GetComponent<GUITexture>().color);
+			colors[0, 0] = (colors[0, 1] = GetComponent<LegacyGUITexture>().color);
 		}
-		else if ((bool)GetComponent<GUIText>())
+		else if ((bool)GetComponent<LegacyGUIText>())
 		{
 			colors = new Color[1, 3];
-			colors[0, 0] = (colors[0, 1] = GetComponent<GUIText>().material.color);
+			colors[0, 0] = (colors[0, 1] = GetComponent<LegacyGUIText>().material.color);
 		}
 		else if ((bool)GetComponent<Renderer>())
 		{
@@ -1950,13 +1950,13 @@ public class iTween : MonoBehaviour
 			colors[i, 2].b = ease(colors[i, 0].b, colors[i, 1].b, percentage);
 			colors[i, 2].a = ease(colors[i, 0].a, colors[i, 1].a, percentage);
 		}
-		if ((bool)GetComponent<GUITexture>())
+		if ((bool)GetComponent<LegacyGUITexture>())
 		{
-			GetComponent<GUITexture>().color = colors[0, 2];
+			GetComponent<LegacyGUITexture>().color = colors[0, 2];
 		}
-		else if ((bool)GetComponent<GUIText>())
+		else if ((bool)GetComponent<LegacyGUIText>())
 		{
-			GetComponent<GUIText>().material.color = colors[0, 2];
+			GetComponent<LegacyGUIText>().material.color = colors[0, 2];
 		}
 		else if ((bool)GetComponent<Renderer>())
 		{
@@ -1973,13 +1973,13 @@ public class iTween : MonoBehaviour
 		{
 			return;
 		}
-		if ((bool)GetComponent<GUITexture>())
+		if ((bool)GetComponent<LegacyGUITexture>())
 		{
-			GetComponent<GUITexture>().color = colors[0, 1];
+			GetComponent<LegacyGUITexture>().color = colors[0, 1];
 		}
-		else if ((bool)GetComponent<GUIText>())
+		else if ((bool)GetComponent<LegacyGUIText>())
 		{
-			GetComponent<GUIText>().material.color = colors[0, 1];
+			GetComponent<LegacyGUIText>().material.color = colors[0, 1];
 		}
 		else if ((bool)GetComponent<Renderer>())
 		{
@@ -2524,13 +2524,13 @@ public class iTween : MonoBehaviour
 		{
 			num = Defaults.updateTime;
 		}
-		if ((bool)target.GetComponent<GUITexture>())
+		if ((bool)target.GetComponent<LegacyGUITexture>())
 		{
-			array[0] = (array[1] = target.GetComponent<GUITexture>().color);
+			array[0] = (array[1] = target.GetComponent<LegacyGUITexture>().color);
 		}
-		else if ((bool)target.GetComponent<GUIText>())
+		else if ((bool)target.GetComponent<LegacyGUIText>())
 		{
-			array[0] = (array[1] = target.GetComponent<GUIText>().material.color);
+			array[0] = (array[1] = target.GetComponent<LegacyGUIText>().material.color);
 		}
 		else if ((bool)target.GetComponent<Renderer>())
 		{
@@ -2567,13 +2567,13 @@ public class iTween : MonoBehaviour
 		array[3].g = Mathf.SmoothDamp(array[0].g, array[1].g, ref array[2].g, num);
 		array[3].b = Mathf.SmoothDamp(array[0].b, array[1].b, ref array[2].b, num);
 		array[3].a = Mathf.SmoothDamp(array[0].a, array[1].a, ref array[2].a, num);
-		if ((bool)target.GetComponent<GUITexture>())
+		if ((bool)target.GetComponent<LegacyGUITexture>())
 		{
-			target.GetComponent<GUITexture>().color = array[3];
+			target.GetComponent<LegacyGUITexture>().color = array[3];
 		}
-		else if ((bool)target.GetComponent<GUIText>())
+		else if ((bool)target.GetComponent<LegacyGUIText>())
 		{
-			target.GetComponent<GUIText>().material.color = array[3];
+			target.GetComponent<LegacyGUIText>().material.color = array[3];
 		}
 		else if ((bool)target.GetComponent<Renderer>())
 		{
@@ -3271,7 +3271,7 @@ public class iTween : MonoBehaviour
 	{
 		if ((bool)cameraFade)
 		{
-			cameraFade.GetComponent<GUITexture>().texture = texture;
+			cameraFade.GetComponent<LegacyGUITexture>().texture = texture;
 		}
 	}
 
@@ -3283,9 +3283,9 @@ public class iTween : MonoBehaviour
 		}
 		cameraFade = new GameObject("iTween Camera Fade");
 		cameraFade.transform.position = new Vector3(0.5f, 0.5f, depth);
-		cameraFade.AddComponent<GUITexture>();
-		cameraFade.GetComponent<GUITexture>().texture = texture;
-		cameraFade.GetComponent<GUITexture>().color = new Color(0.5f, 0.5f, 0.5f, 0f);
+		cameraFade.AddComponent<LegacyGUITexture>();
+		cameraFade.GetComponent<LegacyGUITexture>().texture = texture;
+		cameraFade.GetComponent<LegacyGUITexture>().color = new Color(0.5f, 0.5f, 0.5f, 0f);
 		return cameraFade;
 	}
 
@@ -3297,9 +3297,9 @@ public class iTween : MonoBehaviour
 		}
 		cameraFade = new GameObject("iTween Camera Fade");
 		cameraFade.transform.position = new Vector3(0.5f, 0.5f, Defaults.cameraFadeDepth);
-		cameraFade.AddComponent<GUITexture>();
-		cameraFade.GetComponent<GUITexture>().texture = texture;
-		cameraFade.GetComponent<GUITexture>().color = new Color(0.5f, 0.5f, 0.5f, 0f);
+		cameraFade.AddComponent<LegacyGUITexture>();
+		cameraFade.GetComponent<LegacyGUITexture>().texture = texture;
+		cameraFade.GetComponent<LegacyGUITexture>().color = new Color(0.5f, 0.5f, 0.5f, 0f);
 		return cameraFade;
 	}
 
@@ -3311,9 +3311,9 @@ public class iTween : MonoBehaviour
 		}
 		cameraFade = new GameObject("iTween Camera Fade");
 		cameraFade.transform.position = new Vector3(0.5f, 0.5f, Defaults.cameraFadeDepth);
-		cameraFade.AddComponent<GUITexture>();
-		cameraFade.GetComponent<GUITexture>().texture = CameraTexture(Color.black);
-		cameraFade.GetComponent<GUITexture>().color = new Color(0.5f, 0.5f, 0.5f, 0f);
+		cameraFade.AddComponent<LegacyGUITexture>();
+		cameraFade.GetComponent<LegacyGUITexture>().texture = CameraTexture(Color.black);
+		cameraFade.GetComponent<LegacyGUITexture>().color = new Color(0.5f, 0.5f, 0.5f, 0f);
 		return cameraFade;
 	}
 

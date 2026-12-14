@@ -87,10 +87,10 @@ public class BasicGesturesSample : SampleBase
 
 	private void SpawnParticles(GameObject obj)
 	{
-		ParticleEmitter componentInChildren = obj.GetComponentInChildren<ParticleEmitter>();
-		if ((bool)componentInChildren)
-		{
-			componentInChildren.Emit();
-		}
+		// ParticleEmitter componentInChildren = obj.GetComponentInChildren<ParticleEmitter>();
+		// if ((bool)componentInChildren)
+		// {
+		// 	componentInChildren.Emit();
+		// }
 	}
 }

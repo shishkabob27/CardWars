@@ -50,16 +50,16 @@ public class NsSharedManager : MonoBehaviour
 			{
 				component.enabled = false;
 			}
-			if ((bool)gameObject.GetComponent<ParticleEmitter>())
-			{
-				gameObject.GetComponent<ParticleEmitter>().emit = false;
-				gameObject.GetComponent<ParticleEmitter>().useWorldSpace = true;
-				ParticleAnimator component2 = gameObject.GetComponent<ParticleAnimator>();
-				if ((bool)component2)
-				{
-					component2.autodestruct = false;
-				}
-			}
+			// if ((bool)gameObject.GetComponent<ParticleEmitter>())
+			// {
+			// 	gameObject.GetComponent<ParticleEmitter>().emit = false;
+			// 	gameObject.GetComponent<ParticleEmitter>().useWorldSpace = true;
+			// 	ParticleAnimator component2 = gameObject.GetComponent<ParticleAnimator>();
+			// 	if ((bool)component2)
+			// 	{
+			// 		component2.autodestruct = false;
+			// 	}
+			// }
 			NcParticleSystem component3 = gameObject.GetComponent<NcParticleSystem>();
 			if ((bool)component3)
 			{
@@ -83,11 +83,11 @@ public class NsSharedManager : MonoBehaviour
 			return;
 		}
 		sharedParticleGameObject.transform.position = worldPos;
-		if (sharedParticleGameObject.GetComponent<ParticleEmitter>() != null)
-		{
-			sharedParticleGameObject.GetComponent<ParticleEmitter>().Emit(nEmitCount);
-			return;
-		}
+		// if (sharedParticleGameObject.GetComponent<ParticleEmitter>() != null)
+		// {
+		// 	sharedParticleGameObject.GetComponent<ParticleEmitter>().Emit(nEmitCount);
+		// 	return;
+		// }
 		ParticleSystem component = sharedParticleGameObject.GetComponent<ParticleSystem>();
 		if (component != null)
 		{

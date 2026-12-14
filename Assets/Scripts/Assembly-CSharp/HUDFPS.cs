@@ -10,7 +10,7 @@ public class HUDFPS : MonoBehaviour
 
 	private float timeleft;
 
-	private GUIText guiText;
+	private LegacyGUIText guiText;
 
 	private TextMesh textMesh;
 
@@ -18,9 +18,9 @@ public class HUDFPS : MonoBehaviour
 
 	private void Start()
 	{
-		if (base.gameObject.GetComponent<GUIText>() != null)
+		if (base.gameObject.GetComponent<LegacyGUIText>() != null)
 		{
-			guiText = base.gameObject.GetComponent<GUIText>();
+			guiText = base.gameObject.GetComponent<LegacyGUIText>();
 		}
 		if (base.gameObject.GetComponent<TextMesh>() != null)
 		{

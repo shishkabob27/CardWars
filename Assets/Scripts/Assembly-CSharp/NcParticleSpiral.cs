@@ -125,15 +125,15 @@ public class NcParticleSpiral : NcEffectBehaviour
 	private void Start()
 	{
 		m_fStartTime = NcEffectBehaviour.GetEngineTime();
-		if (m_ParticlePrefab == null)
-		{
-			ParticleEmitter component = GetComponent<ParticleEmitter>();
-			if (component == null)
-			{
+		// if (m_ParticlePrefab == null)
+		// {
+		// 	ParticleEmitter component = GetComponent<ParticleEmitter>();
+		// 	if (component == null)
+		// 	{
 				return;
-			}
-			component.emit = false;
-		}
+		// 	}
+		// 	component.emit = false;
+		// }
 		defaultSettings = getSettings();
 	}
 
@@ -153,55 +153,55 @@ public class NcParticleSpiral : NcEffectBehaviour
 		{
 			gameObject = base.gameObject;
 		}
-		ParticleEmitter component = gameObject.GetComponent<ParticleEmitter>();
-		if (component == null)
-		{
+		// ParticleEmitter component = gameObject.GetComponent<ParticleEmitter>();
+		// if (component == null)
+		// {
 			return;
-		}
-		component.emit = false;
-		component.useWorldSpace = false;
-		ParticleAnimator component2 = component.transform.GetComponent<ParticleAnimator>();
-		if (component2 != null)
-		{
-			component2.autodestruct = true;
-		}
-		component.Emit(m_nNumberOfArms * m_nParticlesPerArm);
-		Particle[] particles = component.particles;
-		float num = (float)Math.PI * 2f / (float)m_nNumberOfArms;
-		for (int i = 0; i < m_nNumberOfArms; i++)
-		{
-			float num2 = 0f;
-			float num3 = 0f;
-			float f = (float)i * num;
-			for (int j = 0; j < m_nParticlesPerArm; j++)
-			{
-				int num4 = i * m_nParticlesPerArm + j;
-				num2 = m_fOriginOffset + m_fTurnDistance * num3;
-				Vector3 position = gameObject.transform.localPosition;
-				position.x += num2 * Mathf.Cos(num3);
-				position.z += num2 * Mathf.Sin(num3);
-				float x = position.x * Mathf.Cos(f) + position.z * Mathf.Sin(f);
-				float z = (0f - position.x) * Mathf.Sin(f) + position.z * Mathf.Cos(f);
-				position.x = x;
-				position.z = z;
-				position.y += (float)j * m_fVerticalTurnDistance;
-				if (component.useWorldSpace)
-				{
-					position = base.transform.TransformPoint(position);
-				}
-				particles[num4].position = position;
-				num3 += m_fParticleSeparation;
-				if (m_fFadeValue != 0f)
-				{
-					particles[num4].energy = particles[num4].energy * (1f - Mathf.Abs(m_fFadeValue)) + particles[num4].energy * Mathf.Abs(m_fFadeValue) * (float)((!(m_fFadeValue < 0f)) ? (j + 1) : (m_nParticlesPerArm - j)) / (float)m_nParticlesPerArm;
-				}
-				if (m_fSizeValue != 0f)
-				{
-					particles[num4].size += Mathf.Abs(m_fSizeValue) * (float)((!(m_fSizeValue < 0f)) ? (j + 1) : (m_nParticlesPerArm - j)) / (float)m_nParticlesPerArm;
-				}
-			}
-		}
-		component.particles = particles;
+		// }
+		// component.emit = false;
+		// component.useWorldSpace = false;
+		// ParticleAnimator component2 = component.transform.GetComponent<ParticleAnimator>();
+		// if (component2 != null)
+		// {
+		// 	component2.autodestruct = true;
+		// }
+		// component.Emit(m_nNumberOfArms * m_nParticlesPerArm);
+		// Particle[] particles = component.particles;
+		// float num = (float)Math.PI * 2f / (float)m_nNumberOfArms;
+		// for (int i = 0; i < m_nNumberOfArms; i++)
+		// {
+		// 	float num2 = 0f;
+		// 	float num3 = 0f;
+		// 	float f = (float)i * num;
+		// 	for (int j = 0; j < m_nParticlesPerArm; j++)
+		// 	{
+		// 		int num4 = i * m_nParticlesPerArm + j;
+		// 		num2 = m_fOriginOffset + m_fTurnDistance * num3;
+		// 		Vector3 position = gameObject.transform.localPosition;
+		// 		position.x += num2 * Mathf.Cos(num3);
+		// 		position.z += num2 * Mathf.Sin(num3);
+		// 		float x = position.x * Mathf.Cos(f) + position.z * Mathf.Sin(f);
+		// 		float z = (0f - position.x) * Mathf.Sin(f) + position.z * Mathf.Cos(f);
+		// 		position.x = x;
+		// 		position.z = z;
+		// 		position.y += (float)j * m_fVerticalTurnDistance;
+		// 		if (component.useWorldSpace)
+		// 		{
+		// 			position = base.transform.TransformPoint(position);
+		// 		}
+		// 		particles[num4].position = position;
+		// 		num3 += m_fParticleSeparation;
+		// 		if (m_fFadeValue != 0f)
+		// 		{
+		// 			particles[num4].energy = particles[num4].energy * (1f - Mathf.Abs(m_fFadeValue)) + particles[num4].energy * Mathf.Abs(m_fFadeValue) * (float)((!(m_fFadeValue < 0f)) ? (j + 1) : (m_nParticlesPerArm - j)) / (float)m_nParticlesPerArm;
+		// 		}
+		// 		if (m_fSizeValue != 0f)
+		// 		{
+		// 			particles[num4].size += Mathf.Abs(m_fSizeValue) * (float)((!(m_fSizeValue < 0f)) ? (j + 1) : (m_nParticlesPerArm - j)) / (float)m_nParticlesPerArm;
+		// 		}
+		// 	}
+		// }
+		// component.particles = particles;
 	}
 
 	private void Update()
@@ -282,22 +282,22 @@ public class NcParticleSpiral : NcEffectBehaviour
 
 	private void killCurrentEffects()
 	{
-		ParticleEmitter[] componentsInChildren = base.transform.GetComponentsInChildren<ParticleEmitter>();
-		ParticleEmitter[] array = componentsInChildren;
-		foreach (ParticleEmitter particleEmitter in array)
-		{
-			ParticleAnimator component = particleEmitter.transform.GetComponent<ParticleAnimator>();
-			if (component != null)
-			{
-				component.autodestruct = true;
-			}
-			Particle[] particles = particleEmitter.particles;
-			for (int j = 0; j < particles.Length; j++)
-			{
-				particles[j].energy = 0.1f;
-			}
-			particleEmitter.particles = particles;
-		}
+		// ParticleEmitter[] componentsInChildren = base.transform.GetComponentsInChildren<ParticleEmitter>();
+		// ParticleEmitter[] array = componentsInChildren;
+		// foreach (ParticleEmitter particleEmitter in array)
+		// {
+		// 	ParticleAnimator component = particleEmitter.transform.GetComponent<ParticleAnimator>();
+		// 	if (component != null)
+		// 	{
+		// 		component.autodestruct = true;
+		// 	}
+		// 	Particle[] particles = particleEmitter.particles;
+		// 	for (int j = 0; j < particles.Length; j++)
+		// 	{
+		// 		particles[j].energy = 0.1f;
+		// 	}
+		// 	particleEmitter.particles = particles;
+		// }
 	}
 
 	public override void OnUpdateEffectSpeed(float fSpeedRate, bool bRuntime)

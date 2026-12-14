@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class EmitParticles : MonoBehaviour
 {
-	public ParticleEmitter emitter;
+	// public ParticleEmitter emitter;
 
 	public Transform left;
 
@@ -14,7 +14,7 @@ public class EmitParticles : MonoBehaviour
 
 	public void Emit()
 	{
-		emitter.Emit();
+		// emitter.Emit();
 	}
 
 	public void Emit(Vector3 dir)
@@ -24,7 +24,7 @@ public class EmitParticles : MonoBehaviour
 
 	public void Emit(Quaternion rot)
 	{
-		emitter.transform.rotation = rot;
+		// emitter.transform.rotation = rot;
 		Emit();
 	}
 
