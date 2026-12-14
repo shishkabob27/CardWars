@@ -32,7 +32,7 @@ public class GachaManager : ILoadable
 
 		public string Pick()
 		{
-			int rnum = UnityEngine.Random.Range(1, totalWeight);
+			int rnum = UnityEngine.Random.Range(1, totalWeight + 1);
 			GachaWeightPair gachaWeightPair = weights.Find((GachaWeightPair p) => rnum <= p.weight);
 			if (gachaWeightPair == null)
 			{
