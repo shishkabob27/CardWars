@@ -18,7 +18,7 @@ Shader "Unlit/Alpha With Fade"
 		{
 			Cull Off
 			Lighting Off
-			ZWrite Off
+			ZWrite On
 			Offset -1, -1
 			Fog { Mode Off }
 			ColorMask RGB
