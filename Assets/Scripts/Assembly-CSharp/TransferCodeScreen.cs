@@ -222,10 +222,7 @@ public class TransferCodeScreen : MonoBehaviour
 		}
 		closing = true;
 		input.selected = false;
-		if (settingsScreen != null)
-		{
-			settingsScreen.SetActive(true);
-		}
+
 		TweenScale scale = GetComponent<TweenScale>();
 		PlayTweens(false);
 		if (scale == null)
@@ -245,6 +242,17 @@ public class TransferCodeScreen : MonoBehaviour
 		{
 			closing = false;
 			base.gameObject.SetActive(false);
+
+			if (settingsScreen != null)
+			{
+				settingsScreen.SetActive(true);
+
+				foreach (TweenScale tween in settingsScreen.GetComponents<TweenScale>())
+				{
+					tween.Reset();
+					TweenScale.Begin(settingsScreen.transform.gameObject, 0.5f, Vector3.one);
+				}
+			}
 		}
 	}
 
