@@ -23,6 +23,9 @@ public class SideQuestProgress : ICWSerializable
 
 	public int Collected { get; set; }
 
+	// Year in which the event this progress belongs to started. 0 for quests that are not seasonal.
+	public int EventYear { get; set; }
+
 	public SideQuestProgress()
 	{
 		Reset();
@@ -41,6 +44,11 @@ public class SideQuestProgress : ICWSerializable
 		StringBuilder stringBuilder = new StringBuilder();
 		stringBuilder.Append("{");
 		stringBuilder.Append(PlayerInfoScript.MakeJS("State", State.ToString()));
+		if (EventYear != 0)
+		{
+			stringBuilder.Append(",");
+			stringBuilder.Append(PlayerInfoScript.MakeJS("EventYear", EventYear));
+		}
 		if (State == SideQuestState.Pending || State == SideQuestState.InProgress || State == SideQuestState.Accomplished)
 		{
 			stringBuilder.Append(",");
@@ -59,6 +67,7 @@ public class SideQuestProgress : ICWSerializable
 			Dictionary<string, object> dictionary = (Dictionary<string, object>)json;
 			string value = TFUtils.LoadString(dictionary, "State", string.Empty);
 			State = (SideQuestState)(int)Enum.Parse(typeof(SideQuestState), value);
+			EventYear = TFUtils.LoadInt(dictionary, "EventYear", 0);
 			if (State != SideQuestState.Pending && State != SideQuestState.InProgress && State != SideQuestState.Accomplished)
 			{
 				return;

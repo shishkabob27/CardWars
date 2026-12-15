@@ -15,9 +15,8 @@ public class CodeRedemptionManager : Singleton<CodeRedemptionManager>, ILoadable
 
 	public class RedeemScheme
 	{
-		public DateTime start;
-
-		public DateTime end;
+		// Null means always active.
+		public YearlyPeriod period;
 
 		public RedemptionType RedeemType;
 
@@ -40,29 +39,9 @@ public class CodeRedemptionManager : Singleton<CodeRedemptionManager>, ILoadable
 			string stime = TFUtils.LoadNullableString(dict, "StartDate");
 			string etime = TFUtils.LoadNullableString(dict, "EndDate");
 			RedeemScheme newScheme = new RedeemScheme();
-			if (SQUtils.StringEqual(stime.ToLower(), "default"))
+			if (!SQUtils.StringEqual(stime.ToLower(), "default"))
 			{
-				newScheme.start = DateTime.MinValue;
-				newScheme.end = DateTime.MaxValue;
-			}
-			else
-			{
-				try
-				{
-					newScheme.start = DateTime.Parse(stime);
-				}
-				catch (FormatException)
-				{
-					throw;
-				}
-				try
-				{
-					newScheme.end = DateTime.Parse(etime);
-				}
-				catch (FormatException)
-				{
-					throw;
-				}
+				newScheme.period = new YearlyPeriod(stime, etime);
 			}
 			try
 			{
@@ -84,7 +63,7 @@ public class CodeRedemptionManager : Singleton<CodeRedemptionManager>, ILoadable
 	public RedeemScheme GetCurrentScheme()
 	{
 		DateTime now = TFUtils.ServerTime;
-		return schemes.Find((RedeemScheme s) => now >= s.start && now <= s.end);
+		return schemes.Find((RedeemScheme s) => s.period == null || s.period.Contains(now));
 	}
 
 	void ILoadable.Destroy()

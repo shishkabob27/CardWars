@@ -510,13 +510,9 @@ public class DebugGUI : MonoBehaviour
 				if (sideQuestData != null)
 				{
 					SideQuestProgress sideQuestProgress2 = instance2.GetSideQuestProgress(sideQuestData, true);
-					if (sideQuestData.IsEventEnded)
+					if (!sideQuestData.IsEventActive)
 					{
 						instance3.ExpireSideQuest(sideQuestData);
-					}
-					else if (!sideQuestData.IsEventStarted)
-					{
-						instance3.SetSideQuestState(sideQuestData, SideQuestProgress.SideQuestState.Inactive);
 					}
 					else if (sideQuestProgress2.Collected == 0)
 					{

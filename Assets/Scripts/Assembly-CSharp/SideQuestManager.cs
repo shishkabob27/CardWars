@@ -318,25 +318,25 @@ public class SideQuestManager : ILoadable
 				}
 				if (flag)
 				{
+					RestartYearlySideQuest(sideQuestData);
 					switch (instance.GetSideQuestState(sideQuestData))
 					{
 					case SideQuestProgress.SideQuestState.Inactive:
+						flag = sideQuestData.IsEventActive;
+						flag2 = false;
+						break;
 					case SideQuestProgress.SideQuestState.Pending:
 						flag2 = false;
-						if (sideQuestData.IsEventEnded)
+						if (!sideQuestData.IsEventActive)
 						{
 							flag = false;
 							FailSideQuest(sideQuestData);
-						}
-						else
-						{
-							flag = (sideQuestData.IsEventStarted ? true : false);
 						}
 						break;
 					case SideQuestProgress.SideQuestState.InProgress:
 						flag = true;
 						flag2 = false;
-						if (sideQuestData.IsEventEnded)
+						if (!sideQuestData.IsEventActive)
 						{
 							SetSideQuestState(sideQuestData, SideQuestProgress.SideQuestState.Expired);
 						}
@@ -372,6 +372,23 @@ public class SideQuestManager : ILoadable
 				}
 			}
 			list = list2;
+		}
+	}
+
+	// Lets a seasonal quest be played again each year, whatever its outcome was the year before.
+	private void RestartYearlySideQuest(SideQuestData sqd)
+	{
+		if (!sqd.IsTimeLimitedEvent || !sqd.IsEventActive)
+		{
+			return;
+		}
+		SideQuestProgress progress = PlayerInfoScript.GetInstance().GetSideQuestProgress(sqd, true);
+		int eventYear = sqd.EventStartDate.Value.Year;
+		// An accomplished quest still has a reward to collect, so it restarts after that.
+		if (progress.EventYear != eventYear && progress.State != SideQuestProgress.SideQuestState.Accomplished)
+		{
+			progress.Reset();
+			progress.EventYear = eventYear;
 		}
 	}
 

@@ -156,7 +156,7 @@ public class SideQuestController : MonoBehaviour
 			sideQuestState = SideQuestManager.Instance.IntroduceSideQuest(ActiveSideQuest);
 			break;
 		case SideQuestProgress.SideQuestState.Pending:
-			if (ActiveSideQuest.IsEventEnded)
+			if (!ActiveSideQuest.IsEventActive)
 			{
 				OnFailSideQuest();
 			}
@@ -166,7 +166,7 @@ public class SideQuestController : MonoBehaviour
 			{
 				sideQuestState = SideQuestManager.Instance.AccomplishSideQuest(ActiveSideQuest);
 			}
-			else if (ActiveSideQuest.IsEventEnded)
+			else if (!ActiveSideQuest.IsEventActive)
 			{
 				sideQuestState = SideQuestManager.Instance.ExpireSideQuest(ActiveSideQuest);
 			}

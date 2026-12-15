@@ -55,31 +55,53 @@ public class SideQuestData
 
 	public string NPCFailIcon { get; private set; }
 
-	public DateTime? EventStartDate { get; private set; }
+	// Null if the quest is always available.
+	private YearlyPeriod eventPeriod;
 
-	public DateTime? EventEndDate { get; private set; }
+	// Dates of the current event, or of the next one if it is not running.
+	public DateTime? EventStartDate
+	{
+		get
+		{
+			if (eventPeriod == null)
+			{
+				return null;
+			}
+			DateTime start;
+			DateTime end;
+			eventPeriod.GetOccurrence(TFUtils.ServerTime, out start, out end);
+			return start;
+		}
+	}
+
+	public DateTime? EventEndDate
+	{
+		get
+		{
+			if (eventPeriod == null)
+			{
+				return null;
+			}
+			DateTime start;
+			DateTime end;
+			eventPeriod.GetOccurrence(TFUtils.ServerTime, out start, out end);
+			return end;
+		}
+	}
 
 	public bool IsTimeLimitedEvent
 	{
 		get
 		{
-			return EventStartDate.HasValue || EventEndDate.HasValue;
+			return eventPeriod != null;
 		}
 	}
 
-	public bool IsEventStarted
+	public bool IsEventActive
 	{
 		get
 		{
-			return !EventStartDate.HasValue || TFUtils.ServerTime >= EventStartDate.Value;
-		}
-	}
-
-	public bool IsEventEnded
-	{
-		get
-		{
-			return EventEndDate.HasValue && TFUtils.ServerTime >= EventEndDate.Value;
+			return eventPeriod == null || eventPeriod.Contains(TFUtils.ServerTime);
 		}
 	}
 
@@ -101,38 +123,28 @@ public class SideQuestData
 
 	public void IncStartDate(TimeSpan dt)
 	{
-		if (EventStartDate.HasValue)
+		if (eventPeriod != null)
 		{
-			DateTime? eventStartDate = EventStartDate;
-			EventStartDate = ((!eventStartDate.HasValue) ? null : new DateTime?(eventStartDate.Value + dt));
+			eventPeriod.Move(dt, TimeSpan.Zero);
 		}
 	}
 
 	public void DecStartDate(TimeSpan dt)
 	{
-		if (EventStartDate.HasValue)
-		{
-			DateTime? eventStartDate = EventStartDate;
-			EventStartDate = ((!eventStartDate.HasValue) ? null : new DateTime?(eventStartDate.Value - dt));
-		}
+		IncStartDate(-dt);
 	}
 
 	public void IncEndDate(TimeSpan dt)
 	{
-		if (EventEndDate.HasValue)
+		if (eventPeriod != null)
 		{
-			DateTime? eventEndDate = EventEndDate;
-			EventEndDate = ((!eventEndDate.HasValue) ? null : new DateTime?(eventEndDate.Value + dt));
+			eventPeriod.Move(TimeSpan.Zero, dt);
 		}
 	}
 
 	public void DecEndDate(TimeSpan dt)
 	{
-		if (EventEndDate.HasValue)
-		{
-			DateTime? eventEndDate = EventEndDate;
-			EventEndDate = ((!eventEndDate.HasValue) ? null : new DateTime?(eventEndDate.Value - dt));
-		}
+		IncEndDate(-dt);
 	}
 
 	public void Deserialize(Dictionary<string, object> dict)
@@ -194,15 +206,11 @@ public class SideQuestData
 		{
 			PrerequisiteMapQuestID = null;
 		}
-		text3 = TFUtils.LoadString(dict, "StartDate", string.Empty);
-		if (!string.IsNullOrEmpty(text3))
+		string startDate = TFUtils.LoadString(dict, "StartDate", string.Empty);
+		string endDate = TFUtils.LoadString(dict, "EndDate", string.Empty);
+		if (!string.IsNullOrEmpty(startDate) || !string.IsNullOrEmpty(endDate))
 		{
-			EventStartDate = DateTime.Parse(text3);
-		}
-		text3 = TFUtils.LoadString(dict, "EndDate", string.Empty);
-		if (!string.IsNullOrEmpty(text3))
-		{
-			EventEndDate = DateTime.Parse(text3);
+			eventPeriod = new YearlyPeriod(startDate, endDate);
 		}
 	}
 

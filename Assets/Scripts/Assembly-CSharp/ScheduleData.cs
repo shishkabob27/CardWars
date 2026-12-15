@@ -1,37 +1,16 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Text;
 
 public class ScheduleData
 {
-	public class SchedulePeriod
-	{
-		public long DateStart { get; private set; }
-
-		public long DateEnd { get; private set; }
-
-		public SchedulePeriod(DateTime dateStart, DateTime dateEnd)
-		{
-			DateStart = dateStart.Ticks;
-			DateEnd = dateEnd.Ticks;
-		}
-
-		public override string ToString()
-		{
-			return string.Format("[SchedulePeriod: DateStart={0}, DateEnd={1}]", new DateTime(DateStart), new DateTime(DateEnd));
-		}
-	}
-
 	private const int DAYSOFWEEK_NUM = 7;
-
-	private const string DATE_FORMAT = "dd/MM/yyyy";
 
 	public string ID { get; private set; }
 
 	public int DayAvailableBits { get; private set; }
 
-	public List<SchedulePeriod> PeriodsAvailable { get; private set; }
+	public List<YearlyPeriod> PeriodsAvailable { get; private set; }
 
 	public ScheduleData(string inID)
 	{
@@ -46,9 +25,10 @@ public class ScheduleData
 		{
 			return true;
 		}
-		foreach (SchedulePeriod item in PeriodsAvailable)
+		DateTime now = new DateTime(timeCurr);
+		foreach (YearlyPeriod item in PeriodsAvailable)
 		{
-			if (timeCurr >= item.DateStart && timeCurr <= item.DateEnd)
+			if (item.Contains(now))
 			{
 				return true;
 			}
@@ -92,11 +72,13 @@ public class ScheduleData
 		DateTime dateTime3 = new DateTime(dateTime2.Year, dateTime2.Month, dateTime2.Day, 0, 0, 0, DateTimeKind.Utc);
 		if (PeriodsAvailable != null)
 		{
-			foreach (SchedulePeriod item in PeriodsAvailable)
+			foreach (YearlyPeriod item in PeriodsAvailable)
 			{
-				if (timeCurr >= item.DateStart && timeCurr <= item.DateEnd && item.DateEnd < dateTime3.Ticks)
+				DateTime start;
+				DateTime end;
+				if (item.GetOccurrence(new DateTime(timeCurr), out start, out end) && end.Ticks < dateTime3.Ticks)
 				{
-					dateTime2 = new DateTime(item.DateEnd, DateTimeKind.Utc);
+					dateTime2 = new DateTime(end.Ticks, DateTimeKind.Utc);
 					dateTime3 = new DateTime(dateTime2.Year, dateTime2.Month, dateTime2.Day, 0, 0, 0, DateTimeKind.Utc);
 				}
 			}
@@ -142,17 +124,12 @@ public class ScheduleData
 	{
 		try
 		{
-			DateTime dateStart = DateTime.ParseExact(startDateString, "dd/MM/yyyy", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
-			DateTime dateEnd = DateTime.ParseExact(endDateString, "dd/MM/yyyy", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
+			YearlyPeriod period = new YearlyPeriod(startDateString, endDateString);
 			if (PeriodsAvailable == null)
 			{
-				PeriodsAvailable = new List<SchedulePeriod>();
+				PeriodsAvailable = new List<YearlyPeriod>();
 			}
-			if (dateEnd.Ticks <= dateStart.Ticks)
-			{
-				return false;
-			}
-			PeriodsAvailable.Add(new SchedulePeriod(dateStart, dateEnd));
+			PeriodsAvailable.Add(period);
 			return true;
 		}
 		catch (Exception)
@@ -165,7 +142,7 @@ public class ScheduleData
 	{
 		StringBuilder stringBuilder = new StringBuilder();
 		stringBuilder.AppendLine(string.Format("[ScheduleData: ID={0}", ID));
-		foreach (SchedulePeriod item in PeriodsAvailable)
+		foreach (YearlyPeriod item in PeriodsAvailable)
 		{
 			stringBuilder.AppendLine(item.ToString());
 		}

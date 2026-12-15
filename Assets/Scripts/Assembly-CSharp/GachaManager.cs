@@ -44,9 +44,8 @@ public class GachaManager : ILoadable
 
 	private class GachaScheme
 	{
-		public DateTime start;
-
-		public DateTime end;
+		// Null means always active.
+		public YearlyPeriod period;
 
 		public bool isPremium;
 
@@ -156,29 +155,9 @@ public class GachaManager : ILoadable
 			string stime = TFUtils.LoadNullableString(dict2, "StartDate");
 			string etime = TFUtils.LoadNullableString(dict2, "EndDate");
 			GachaScheme newScheme = new GachaScheme();
-			if (SQUtils.StringEqual(stime.ToLower(), "default"))
+			if (!SQUtils.StringEqual(stime.ToLower(), "default"))
 			{
-				newScheme.start = DateTime.MinValue;
-				newScheme.end = DateTime.MaxValue;
-			}
-			else
-			{
-				try
-				{
-					newScheme.start = DateTime.Parse(stime);
-				}
-				catch (FormatException)
-				{
-					throw;
-				}
-				try
-				{
-					newScheme.end = DateTime.Parse(etime);
-				}
-				catch (FormatException)
-				{
-					throw;
-				}
+				newScheme.period = new YearlyPeriod(stime, etime);
 			}
 			newScheme.isPremium = SQUtils.StringEqual("premium", TFUtils.LoadString(dict2, "ChestType", string.Empty).ToLower());
 			newScheme.coins = TFUtils.LoadInt(dict2, "Coins", 0);
@@ -202,12 +181,11 @@ public class GachaManager : ILoadable
 		}
 		schemes.Sort(delegate(GachaScheme a, GachaScheme b)
 		{
-			double totalSeconds = (a.end - a.start - (b.end - b.start)).TotalSeconds;
-			if (totalSeconds > 0.0)
+			if (a.period == null || b.period == null)
 			{
-				return 1;
+				return (a.period == null).CompareTo(b.period == null);
 			}
-			return (totalSeconds < 0.0) ? (-1) : 0;
+			return a.period.Duration.CompareTo(b.period.Duration);
 		});
 		data = SQUtils.ReadJSONData("db_Party.json");
 		if (LoadingManager.ShouldYield())
@@ -245,7 +223,7 @@ public class GachaManager : ILoadable
 			return null;
 		}
 		DateTime now = TFUtils.ServerTime;
-		return schemes.Find((GachaScheme s) => forPremiumChest == s.isPremium && now >= s.start && now <= s.end);
+		return schemes.Find((GachaScheme s) => forPremiumChest == s.isPremium && (s.period == null || s.period.Contains(now)));
 	}
 
 	private void RecalculateWeights(bool forPremiumChest)
@@ -503,7 +481,12 @@ public class GachaManager : ILoadable
 				return null;
 			}
 			PartyInfo partyInfo = parties[currentScheme.party];
-			partyInfo.end = currentScheme.end;
+			DateTime start;
+			partyInfo.end = DateTime.MaxValue;
+			if (currentScheme.period != null)
+			{
+				currentScheme.period.GetOccurrence(TFUtils.ServerTime, out start, out partyInfo.end);
+			}
 			return partyInfo;
 		}
 		return null;
