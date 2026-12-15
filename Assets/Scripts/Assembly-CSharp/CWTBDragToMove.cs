@@ -170,14 +170,17 @@ public class CWTBDragToMove : MonoBehaviour
 			{
 				if (!dragMode && !selectMode)
 				{
-					if (Mathf.Abs(gesture.DeltaMove.y) < Mathf.Abs(gesture.DeltaMove.x))
+					Vector2 total = gesture.TotalMove;
+					float absX = Mathf.Abs(total.x);
+					float absY = Mathf.Abs(total.y);
+					if (absY >= absX * 0.5f && absY > 0f)
+					{
+						BeginDrag(gesture.Position);
+					}
+					else if (absX > 0f)
 					{
 						dragMode = false;
 						selectMode = true;
-					}
-					else if (Mathf.Abs(gesture.DeltaMove.y) > Mathf.Abs(gesture.DeltaMove.x))
-					{
-						BeginDrag(gesture.Position);
 					}
 				}
 				if (dragMode)
