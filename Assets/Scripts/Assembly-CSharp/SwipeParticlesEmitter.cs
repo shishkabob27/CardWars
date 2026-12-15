@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class SwipeParticlesEmitter : MonoBehaviour
 {
-	// public ParticleEmitter emitter;
+	public ParticleSystem emitter;
 
 	public float baseSpeed = 4f;
 
@@ -10,20 +10,19 @@ public class SwipeParticlesEmitter : MonoBehaviour
 
 	private void Start()
 	{
-		// if (!emitter)
-		// {
-		// 	emitter = GetComponent<ParticleEmitter>();
-		// }
-		// emitter.emit = false;
+		if (!emitter)
+		{
+			emitter = GetComponent<ParticleSystem>();
+		}
+		emitter.SetEmit(false);
 	}
 
 	public void Emit(Vector3 heading, float swipeVelocity)
 	{
-		// emitter.transform.rotation = Quaternion.LookRotation(heading);
-		// Vector3 localVelocity = emitter.localVelocity;
-		// localVelocity.z = baseSpeed * swipeVelocityScale * swipeVelocity;
-		// emitter.localVelocity = localVelocity;
-		// emitter.Emit();
+		emitter.transform.rotation = Quaternion.LookRotation(heading);
+		ParticleSystem.MainModule main = emitter.main;
+		main.startSpeed = baseSpeed * swipeVelocityScale * swipeVelocity;
+		emitter.EmitLegacy();
 	}
 
 	public static Vector3 GetSwipeDirectionVector(FingerGestures.SwipeDirection direction)

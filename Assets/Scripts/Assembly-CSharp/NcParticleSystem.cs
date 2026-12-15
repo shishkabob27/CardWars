@@ -84,19 +84,13 @@ public class NcParticleSystem : NcEffectBehaviour
 
 	protected bool m_bMeshParticleEmitter;
 
-	// protected ParticleSystem m_ps;
+	protected ParticleSystem m_ps;
 
-	// protected ParticleEmitter m_pe;
+	protected ParticleSystem.Particle[] m_BufPsParts;
 
-	// protected ParticleAnimator m_pa;
+	protected ParticleSystem.Particle[] m_BufColliderOriParts;
 
-	// protected ParticleRenderer m_pr;
-
-	// protected ParticleSystem.Particle[] m_BufPsParts;
-
-	// protected ParticleSystem.Particle[] m_BufColliderOriParts;
-
-	// protected ParticleSystem.Particle[] m_BufColliderConParts;
+	protected ParticleSystem.Particle[] m_BufColliderConParts;
 
 	public void SetDisableEmit()
 	{
@@ -111,7 +105,6 @@ public class NcParticleSystem : NcEffectBehaviour
 	public bool IsLegacy()
 	{
 		return false;
-		// return GetComponent<ParticleEmitter>() != null && GetComponent<ParticleEmitter>().enabled;
 	}
 
 	public override int GetAnimationState()
@@ -154,18 +147,7 @@ public class NcParticleSystem : NcEffectBehaviour
 
 	private void Awake()
 	{
-		if (IsShuriken())
-		{
-			// m_ps = GetComponent<ParticleSystem>();
-			return;
-		}
-		// m_pe = GetComponent<ParticleEmitter>();
-		// m_pa = GetComponent<ParticleAnimator>();
-		// m_pr = GetComponent<ParticleRenderer>();
-		// if (m_pe != null)
-		// {
-		// 	m_bMeshParticleEmitter = m_pe.ToString().Contains("MeshParticleEmitter");
-		// }
+		m_ps = GetComponent<ParticleSystem>();
 	}
 
 	private void OnEnable()
@@ -191,14 +173,7 @@ public class NcParticleSystem : NcEffectBehaviour
 		{
 			m_OldPos = base.transform.position;
 			m_fDurationStartTime = (m_fEmitStartTime = (m_fStartTime = NcEffectBehaviour.GetEngineTime()));
-			if (IsShuriken())
-			{
-				ShurikenInitParticle();
-			}
-			else
-			{
-				LegacyInitParticle();
-			}
+			ShurikenInitParticle();
 			if (m_bBurst || 0f < m_fStartDelayTime)
 			{
 				SetEnableParticle(false);
@@ -228,14 +203,10 @@ public class NcParticleSystem : NcEffectBehaviour
 			{
 				m_fDurationStartTime = m_fBurstRepeatTime + NcEffectBehaviour.GetEngineTime();
 				m_nCreateCount++;
-				// if (IsShuriken())
-				// {
-				// 	m_ps.Emit(m_fBurstEmissionCount);
-				// }
-				// else if (m_pe != null)
-				// {
-				// 	m_pe.Emit(m_fBurstEmissionCount);
-				// }
+				if (m_ps != null)
+				{
+					m_ps.Emit(m_fBurstEmissionCount);
+				}
 			}
 		}
 		else if (m_bSleep)
@@ -268,80 +239,41 @@ public class NcParticleSystem : NcEffectBehaviour
 		{
 			return;
 		}
-		bool flag = false;
-		if (IsShuriken())
+		if (m_ps == null)
 		{
-			// if (!(m_ps != null))
-			// {
-				return;
-			// }
-			// AllocateParticleSystem(ref m_BufColliderOriParts);
-			// AllocateParticleSystem(ref m_BufColliderConParts);
-			// m_ps.GetParticles(m_BufColliderOriParts);
-			// m_ps.GetParticles(m_BufColliderConParts);
-			// ShurikenScaleParticle(m_BufColliderConParts, m_ps.particleCount, m_bScaleWithTransform, true);
-			// for (int i = 0; i < m_ps.particleCount; i++)
-			// {
-			// 	bool flag2 = false;
-			// 	Vector3 position = ((!m_bWorldSpace) ? base.transform.TransformPoint(m_BufColliderConParts[i].position) : m_BufColliderConParts[i].position);
-			// 	if (m_ParticleDestruct == ParticleDestruct.COLLISION)
-			// 	{
-			// 		if (Physics.CheckSphere(position, m_fCollisionRadius, m_CollisionLayer))
-			// 		{
-			// 			flag2 = true;
-			// 		}
-			// 	}
-			// 	else if (m_ParticleDestruct == ParticleDestruct.WORLD_Y && position.y <= m_fDestructPosY)
-			// 	{
-			// 		flag2 = true;
-			// 	}
-			// 	if (flag2 && 0f < m_BufColliderOriParts[i].remainingLifetime)
-			// 	{
-			// 		m_BufColliderOriParts[i].remainingLifetime = 0f;
-			// 		flag = true;
-			// 		CreateAttachPrefab(position, m_BufColliderConParts[i].size * m_fPrefabScale);
-			// 	}
-			// }
-			// if (flag)
-			// {
-			// 	m_ps.SetParticles(m_BufColliderOriParts, m_ps.particleCount);
-			// }
+			return;
 		}
-		else
+		bool flag = false;
+		AllocateParticleSystem(ref m_BufColliderOriParts);
+		AllocateParticleSystem(ref m_BufColliderConParts);
+		int nCount = m_ps.GetParticles(m_BufColliderOriParts);
+		m_ps.GetParticles(m_BufColliderConParts);
+		ShurikenScaleParticle(m_BufColliderConParts, nCount, m_bScaleWithTransform, true);
+		for (int i = 0; i < nCount; i++)
 		{
-			// if (!(m_pe != null))
-			// {
-				return;
-			// }
-			// Particle[] particles = m_pe.particles;
-			// Particle[] particles2 = m_pe.particles;
-			// LegacyScaleParticle(particles2, m_bScaleWithTransform, true);
-			// for (int j = 0; j < particles2.Length; j++)
-			// {
-			// 	bool flag3 = false;
-			// 	Vector3 position = ((!m_bWorldSpace) ? base.transform.TransformPoint(particles2[j].position) : particles2[j].position);
-			// 	if (m_ParticleDestruct == ParticleDestruct.COLLISION)
-			// 	{
-			// 		if (Physics.CheckSphere(position, m_fCollisionRadius, m_CollisionLayer))
-			// 		{
-			// 			flag3 = true;
-			// 		}
-			// 	}
-			// 	else if (m_ParticleDestruct == ParticleDestruct.WORLD_Y && position.y <= m_fDestructPosY)
-			// 	{
-			// 		flag3 = true;
-			// 	}
-			// 	if (flag3 && 0f < particles[j].energy)
-			// 	{
-			// 		particles[j].energy = 0f;
-			// 		flag = true;
-			// 		CreateAttachPrefab(position, particles2[j].size * m_fPrefabScale);
-			// 	}
-			// }
-			// if (flag)
-			// {
-			// 	m_pe.particles = particles;
-			// }
+			bool flag2 = false;
+			Vector3 position = ((!m_bWorldSpace) ? base.transform.TransformPoint(m_BufColliderConParts[i].position) : m_BufColliderConParts[i].position);
+			if (m_ParticleDestruct == ParticleDestruct.COLLISION)
+			{
+				if (Physics.CheckSphere(position, m_fCollisionRadius, m_CollisionLayer))
+				{
+					flag2 = true;
+				}
+			}
+			else if (m_ParticleDestruct == ParticleDestruct.WORLD_Y && position.y <= m_fDestructPosY)
+			{
+				flag2 = true;
+			}
+			if (flag2 && 0f < m_BufColliderOriParts[i].remainingLifetime)
+			{
+				m_BufColliderOriParts[i].remainingLifetime = 0f;
+				flag = true;
+				CreateAttachPrefab(position, m_BufColliderConParts[i].startSize * m_fPrefabScale);
+			}
+		}
+		if (flag)
+		{
+			m_ps.SetParticles(m_BufColliderOriParts, nCount);
 		}
 	}
 
@@ -350,14 +282,7 @@ public class NcParticleSystem : NcEffectBehaviour
 		if (m_bStart && m_bScaleWithTransform)
 		{
 			m_bScalePreRender = true;
-			if (IsShuriken())
-			{
-				ShurikenSetRuntimeParticleScale(true);
-			}
-			else
-			{
-				LegacySetRuntimeParticleScale(true);
-			}
+			ShurikenSetRuntimeParticleScale(true);
 		}
 	}
 
@@ -369,14 +294,7 @@ public class NcParticleSystem : NcEffectBehaviour
 		}
 		if (m_bScalePreRender)
 		{
-			if (IsShuriken())
-			{
-				ShurikenSetRuntimeParticleScale(false);
-			}
-			else
-			{
-				LegacySetRuntimeParticleScale(false);
-			}
+			ShurikenSetRuntimeParticleScale(false);
 		}
 		m_OldPos = base.transform.position;
 		m_bScalePreRender = false;
@@ -436,14 +354,11 @@ public class NcParticleSystem : NcEffectBehaviour
 
 	private void SetEnableParticle(bool bEnable)
 	{
-		// if (m_ps != null)
-		// {
-		// 	m_ps.enableEmission = bEnable;
-		// }
-		// if (m_pe != null)
-		// {
-		// 	m_pe.emit = bEnable;
-		// }
+		if (m_ps != null)
+		{
+			ParticleSystem.EmissionModule emission = m_ps.emission;
+			emission.enabled = bEnable;
+		}
 	}
 
 	public float GetScaleMinMeshNormalVelocity()
@@ -456,170 +371,51 @@ public class NcParticleSystem : NcEffectBehaviour
 		return m_fLegacyMaxMeshNormalVelocity * ((!m_bScaleWithTransform) ? 1f : NcTransformTool.GetTransformScaleMeanValue(base.transform));
 	}
 
-	private void LegacyInitParticle()
-	{
-		// if (m_pe != null)
-		// {
-		// 	LegacySetParticle();
-		// }
-	}
-
-	private void LegacySetParticle()
-	{
-		// ParticleEmitter pe = m_pe;
-		// ParticleAnimator pa = m_pa;
-		// ParticleRenderer pr = m_pr;
-		// if (pe == null || pr == null)
-		// {
-		// 	return;
-		// }
-		// if (m_bLegacyRuntimeScale)
-		// {
-		// 	Vector3 b = Vector3.one * m_fStartSpeedRate;
-		// 	float fStartSpeedRate = m_fStartSpeedRate;
-		// 	pe.minSize *= m_fStartSizeRate;
-		// 	pe.maxSize *= m_fStartSizeRate;
-		// 	pe.minEnergy *= m_fStartLifeTimeRate;
-		// 	pe.maxEnergy *= m_fStartLifeTimeRate;
-		// 	pe.minEmission *= m_fStartEmissionRate;
-		// 	pe.maxEmission *= m_fStartEmissionRate;
-		// 	pe.worldVelocity = Vector3.Scale(pe.worldVelocity, b);
-		// 	pe.localVelocity = Vector3.Scale(pe.localVelocity, b);
-		// 	pe.rndVelocity = Vector3.Scale(pe.rndVelocity, b);
-		// 	pe.angularVelocity *= fStartSpeedRate;
-		// 	pe.rndAngularVelocity *= fStartSpeedRate;
-		// 	pe.emitterVelocityScale *= fStartSpeedRate;
-		// 	if (pa != null)
-		// 	{
-		// 		pa.rndForce = Vector3.Scale(pa.rndForce, b);
-		// 		pa.force = Vector3.Scale(pa.force, b);
-		// 	}
-		// 	pr.lengthScale *= m_fRenderLengthRate;
-		// 	return;
-		// }
-		// Vector3 b2 = ((!m_bScaleWithTransform) ? Vector3.one : pe.transform.lossyScale) * m_fStartSpeedRate;
-		// float num = ((!m_bScaleWithTransform) ? 1f : NcTransformTool.GetTransformScaleMeanValue(pe.transform)) * m_fStartSpeedRate;
-		// float num2 = ((!m_bScaleWithTransform) ? 1f : NcTransformTool.GetTransformScaleMeanValue(pe.transform)) * m_fStartSizeRate;
-		// pe.minSize *= num2;
-		// pe.maxSize *= num2;
-		// pe.minEnergy *= m_fStartLifeTimeRate;
-		// pe.maxEnergy *= m_fStartLifeTimeRate;
-		// pe.minEmission *= m_fStartEmissionRate;
-		// pe.maxEmission *= m_fStartEmissionRate;
-		// pe.worldVelocity = Vector3.Scale(pe.worldVelocity, b2);
-		// pe.localVelocity = Vector3.Scale(pe.localVelocity, b2);
-		// pe.rndVelocity = Vector3.Scale(pe.rndVelocity, b2);
-		// pe.angularVelocity *= num;
-		// pe.rndAngularVelocity *= num;
-		// pe.emitterVelocityScale *= num;
-		// if (pa != null)
-		// {
-		// 	pa.rndForce = Vector3.Scale(pa.rndForce, b2);
-		// 	pa.force = Vector3.Scale(pa.force, b2);
-		// }
-		// pr.lengthScale *= m_fRenderLengthRate;
-	}
-
-	private void LegacyParticleSpeed(float fSpeed)
-	{
-		// ParticleEmitter pe = m_pe;
-		// ParticleAnimator pa = m_pa;
-		// ParticleRenderer pr = m_pr;
-		// if (!(pe == null) && !(pr == null))
-		// {
-		// 	Vector3 b = Vector3.one * fSpeed;
-		// 	pe.minEnergy /= fSpeed;
-		// 	pe.maxEnergy /= fSpeed;
-		// 	pe.worldVelocity = Vector3.Scale(pe.worldVelocity, b);
-		// 	pe.localVelocity = Vector3.Scale(pe.localVelocity, b);
-		// 	pe.rndVelocity = Vector3.Scale(pe.rndVelocity, b);
-		// 	pe.angularVelocity *= fSpeed;
-		// 	pe.rndAngularVelocity *= fSpeed;
-		// 	pe.emitterVelocityScale *= fSpeed;
-		// 	if (pa != null)
-		// 	{
-		// 		pa.rndForce = Vector3.Scale(pa.rndForce, b);
-		// 		pa.force = Vector3.Scale(pa.force, b);
-		// 	}
-		// }
-	}
-
-	private void LegacySetRuntimeParticleScale(bool bScale)
-	{
-		// if (m_bLegacyRuntimeScale && m_pe != null)
-		// {
-		// 	Particle[] particles = m_pe.particles;
-		// 	m_pe.particles = LegacyScaleParticle(particles, bScale, true);
-		// }
-	}
-
-	// public Particle[] LegacyScaleParticle(Particle[] parts, bool bScale, bool bPosUpdate)
-	// {
-	// 	float num = ((!bScale) ? (1f / NcTransformTool.GetTransformScaleMeanValue(base.transform)) : NcTransformTool.GetTransformScaleMeanValue(base.transform));
-	// 	for (int i = 0; i < parts.Length; i++)
-	// 	{
-	// 		if (!IsMeshParticleEmitter())
-	// 		{
-	// 			if (m_bWorldSpace)
-	// 			{
-	// 				if (bPosUpdate)
-	// 				{
-	// 					Vector3 vector = m_OldPos - base.transform.position;
-	// 					if (bScale)
-	// 					{
-	// 						parts[i].position -= vector * (1f - 1f / num);
-	// 					}
-	// 				}
-	// 				parts[i].position -= base.transform.position;
-	// 				parts[i].position *= num;
-	// 				parts[i].position += base.transform.position;
-	// 			}
-	// 			else
-	// 			{
-	// 				parts[i].position *= num;
-	// 			}
-	// 		}
-	// 		parts[i].angularVelocity *= num;
-	// 		parts[i].velocity *= num;
-	// 		parts[i].size *= num;
-	// 	}
-	// 	return parts;
-	// }
-
 	private void ShurikenInitParticle()
 	{
-		// if (m_ps != null)
-		// {
-		// 	m_ps.startSize *= m_fStartSizeRate;
-		// 	m_ps.startLifetime *= m_fStartLifeTimeRate;
-		// 	m_ps.emissionRate *= m_fStartEmissionRate;
-		// 	m_ps.startSpeed *= m_fStartSpeedRate;
-		// 	ParticleSystemRenderer component = GetComponent<ParticleSystemRenderer>();
-		// 	if (component != null)
-		// 	{
-		// 		float num = (float)Ng_GetProperty(component, "lengthScale");
-		// 		Ng_SetProperty(component, "lengthScale", num * m_fRenderLengthRate);
-		// 	}
-		// }
+		if (m_ps == null)
+		{
+			return;
+		}
+		ParticleSystem.MainModule main = m_ps.main;
+		if (main.startSize3D)
+		{
+			main.startSizeXMultiplier *= m_fStartSizeRate;
+			main.startSizeYMultiplier *= m_fStartSizeRate;
+			main.startSizeZMultiplier *= m_fStartSizeRate;
+		}
+		else
+		{
+			main.startSizeMultiplier *= m_fStartSizeRate;
+		}
+		main.startLifetimeMultiplier *= m_fStartLifeTimeRate;
+		main.startSpeedMultiplier *= m_fStartSpeedRate;
+		ParticleSystem.EmissionModule emission = m_ps.emission;
+		emission.rateOverTimeMultiplier *= m_fStartEmissionRate;
+		ParticleSystemRenderer component = GetComponent<ParticleSystemRenderer>();
+		if (component != null)
+		{
+			component.lengthScale *= m_fRenderLengthRate;
+		}
 	}
 
 	private void AllocateParticleSystem(ref ParticleSystem.Particle[] tmpPsParts)
 	{
-		// if (tmpPsParts == null || tmpPsParts.Length < m_ps.particleCount)
-		// {
-		// 	tmpPsParts = new ParticleSystem.Particle[m_ps.particleCount + 50];
-		// }
+		if (tmpPsParts == null || tmpPsParts.Length < m_ps.particleCount)
+		{
+			tmpPsParts = new ParticleSystem.Particle[m_ps.particleCount + m_nAllocBufCount];
+		}
 	}
 
 	private void ShurikenSetRuntimeParticleScale(bool bScale)
 	{
-		// if (m_ps != null)
-		// {
-		// 	AllocateParticleSystem(ref m_BufPsParts);
-		// 	m_ps.GetParticles(m_BufPsParts);
-		// 	m_BufPsParts = ShurikenScaleParticle(m_BufPsParts, m_ps.particleCount, bScale, true);
-		// 	m_ps.SetParticles(m_BufPsParts, m_ps.particleCount);
-		// }
+		if (m_ps != null)
+		{
+			AllocateParticleSystem(ref m_BufPsParts);
+			int nCount = m_ps.GetParticles(m_BufPsParts);
+			m_BufPsParts = ShurikenScaleParticle(m_BufPsParts, nCount, bScale, true);
+			m_ps.SetParticles(m_BufPsParts, nCount);
+		}
 	}
 
 	public ParticleSystem.Particle[] ShurikenScaleParticle(ParticleSystem.Particle[] parts, int nCount, bool bScale, bool bPosUpdate)
@@ -645,7 +441,7 @@ public class NcParticleSystem : NcEffectBehaviour
 			{
 				parts[i].position *= num;
 			}
-			parts[i].size *= num;
+			parts[i].startSize *= num;
 		}
 		return parts;
 	}
@@ -657,7 +453,6 @@ public class NcParticleSystem : NcEffectBehaviour
 		m_fEmitTime /= fSpeedRate;
 		m_fSleepTime /= fSpeedRate;
 		m_fShurikenSpeedRate *= fSpeedRate;
-		LegacyParticleSpeed(fSpeedRate);
 		m_fPrefabLifeTime /= fSpeedRate;
 		m_fPrefabSpeed *= fSpeedRate;
 	}

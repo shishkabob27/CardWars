@@ -352,15 +352,6 @@ public class NcEffectBehaviour : MonoBehaviour
 				particleSystem.enableEmission = false;
 			}
 		}
-		// ParticleEmitter[] componentsInChildren4 = base.gameObject.GetComponentsInChildren<ParticleEmitter>(true);
-		// ParticleEmitter[] array4 = componentsInChildren4;
-		// foreach (ParticleEmitter particleEmitter in array4)
-		// {
-		// 	if (particleEmitter != null)
-		// 	{
-		// 		particleEmitter.emit = false;
-		// 	}
-		// }
 	}
 
 	public static bool IsSafe()
