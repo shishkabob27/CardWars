@@ -648,7 +648,7 @@ public class UICamera : MonoBehaviour
 			return;
 		}
 		current = this;
-		if (useMouse || (useTouch && mIsEditor))
+		if ((useMouse || (useTouch && mIsEditor)) && (!useTouch || Input.touchCount == 0))
 		{
 			ProcessMouse();
 		}
