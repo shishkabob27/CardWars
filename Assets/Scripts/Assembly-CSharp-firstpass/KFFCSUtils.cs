@@ -39,7 +39,7 @@ public class KFFCSUtils : MonoBehaviour
 
 	private static string KFFiOSUtils_GetCurrencyCode()
 	{
-        System.Globalization.RegionInfo regionInfo = new System.Globalization.RegionInfo(System.Globalization.CultureInfo.CurrentCulture.Name);
+        System.Globalization.RegionInfo regionInfo = new System.Globalization.RegionInfo(GameCulture.Device.Name);
         return regionInfo.ISOCurrencySymbol;
 	}
 

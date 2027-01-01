@@ -39,13 +39,13 @@ public static class Language
 
 	public static string getDeviceLanguage()
 	{
-        System.Globalization.CultureInfo currentCulture = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo currentCulture = GameCulture.Device;
         return currentCulture.TwoLetterISOLanguageName.ToLower();
 	}
 
 	public static string getDeviceLocale()
 	{
-        System.Globalization.CultureInfo currentCulture = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo currentCulture = GameCulture.Device;
         return currentCulture.Name.ToLower();
 	}
 
@@ -64,7 +64,7 @@ public static class Language
 			LanguageCode languageCode2 = LanguageNameToCode(Application.systemLanguage);
 			if (languageCode2 == LanguageCode.N)
 			{
-				string twoLetterISOLanguageName = CultureInfo.CurrentCulture.TwoLetterISOLanguageName;
+				string twoLetterISOLanguageName = GameCulture.Device.TwoLetterISOLanguageName;
 				if (twoLetterISOLanguageName != "iv")
 				{
 					languageCode2 = LocalizationSettings.GetLanguageEnum(twoLetterISOLanguageName);
